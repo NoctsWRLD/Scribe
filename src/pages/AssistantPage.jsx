@@ -111,10 +111,10 @@ export default function AssistantPage() {
           maxLength={2000}
           placeholder={t('Tvoje vprašanje')}
           className="field resize-y"
-          disabled={!model.supported}
+          disabled={!model.ready}
         />
         <div className="flex flex-wrap gap-2">
-          <button type="submit" disabled={answering || !input.trim() || !model.supported} className="btn btn-primary">
+          <button type="submit" disabled={answering || !input.trim() || !model.ready} className="btn btn-primary">
             {answering ? t('Razmišljam …') : t('Pošlji')}
           </button>
           {messages.length > 0 && (

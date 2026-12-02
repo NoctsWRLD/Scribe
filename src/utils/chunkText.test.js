@@ -21,3 +21,13 @@ describe('stripThinking', () => {
     expect(stripThinking('<think>still going')).toBe('');
   });
 });
+
+describe('modelsFor', () => {
+  it('offers only builds this GPU can run', async () => {
+    const { modelsFor } = await import('../services/localModel');
+    expect(modelsFor(true).map((model) => model.name)).toEqual(['Gemma 3 1B', 'Qwen 3 0.6B', 'Qwen 3 1.7B']);
+    const f32 = modelsFor(false);
+    expect(f32.map((model) => model.name)).toEqual(['Qwen 3 0.6B', 'Qwen 3 1.7B']);
+    expect(f32[0].memoryMB).toBe(1925);
+  });
+});

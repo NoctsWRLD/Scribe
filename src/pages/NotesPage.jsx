@@ -157,7 +157,7 @@ export default function NotesPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" onClick={makeNotes} disabled={busy || !model.supported} className="btn btn-primary">
+            <button type="button" onClick={makeNotes} disabled={busy || !model.ready} className="btn btn-primary">
               {draft.content ? t('Naredi znova') : t('Naredi zapiske z AI')}
             </button>
             {draft.content && (

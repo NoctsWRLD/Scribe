@@ -4,11 +4,42 @@
  * leaves the browser. The weights are downloaded once from Hugging Face and
  * cached by the browser.
  */
+// `f32` is the build for GPUs without 16-bit float shaders (many older
+// laptops); Gemma 3 has no such build, so it is hidden there.
 export const MODELS = [
-  { id: 'gemma3-1b-it-q4f16_1-MLC', name: 'Gemma 3 1B', memoryMB: 710 },
-  { id: 'Qwen3-0.6B-q4f16_1-MLC', name: 'Qwen 3 0.6B', memoryMB: 1400 },
-  { id: 'Qwen3-1.7B-q4f16_1-MLC', name: 'Qwen 3 1.7B', memoryMB: 2040 },
+  { id: 'gemma3-1b-it-q4f16_1-MLC', name: 'Gemma 3 1B', memoryMB: 710, f32: null },
+  { id: 'Qwen3-0.6B-q4f16_1-MLC', name: 'Qwen 3 0.6B', memoryMB: 1400, f32: { id: 'Qwen3-0.6B-q4f32_1-MLC', memoryMB: 1925 } },
+  { id: 'Qwen3-1.7B-q4f16_1-MLC', name: 'Qwen 3 1.7B', memoryMB: 2040, f32: { id: 'Qwen3-1.7B-q4f32_1-MLC', memoryMB: 2635 } },
 ];
+
+let f16Promise = null;
+/** Whether this GPU runs 16-bit float shaders; false when there is no GPU. */
+export function supportsF16() {
+  f16Promise ??= (async () => {
+    try {
+      const adapter = await navigator.gpu?.requestAdapter();
+      return Boolean(adapter?.features.has('shader-f16'));
+    } catch {
+      return false;
+    }
+  })();
+  return f16Promise;
+}
+
+/** The models this device can run, with the right build and memory figure. */
+export function modelsFor(f16) {
+  if (f16) return MODELS;
+  // Smallest first: a GPU without f16 is usually an older one with little memory.
+  return MODELS.filter((model) => model.f32)
+    .map((model) => ({ ...model, memoryMB: model.f32.memoryMB }));
+}
+
+async function buildId(modelId) {
+  const model = MODELS.find((item) => item.id === modelId);
+  if (!model || (await supportsF16())) return modelId;
+  if (!model.f32) throw new Error('model-needs-f16');
+  return model.f32.id;
+}
 
 export const DEFAULT_MODEL = MODELS[0].id;
 const MODEL_KEY = 'scribe.model';
@@ -36,21 +67,28 @@ export function hasWebGPU() {
 
 let enginePromise = null;
 let loadedModel = null;
+let worker = null;
 
 /** Load (or switch to) a model. `onProgress` gets 0–1. */
-export async function loadModel(modelId, onProgress = () => {}) {
+export async function loadModel(choice, onProgress = () => {}) {
+  const modelId = await buildId(choice);
   const { CreateWebWorkerMLCEngine } = await import('@mlc-ai/web-llm');
   const report = (info) => onProgress(info.progress ?? 0);
   if (!enginePromise) {
-    const worker = new Worker(new URL('./llmWorker.js', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./llmWorker.js', import.meta.url), { type: 'module' });
     enginePromise = CreateWebWorkerMLCEngine(worker, modelId, { initProgressCallback: report });
-    enginePromise.catch(() => { enginePromise = null; });
+    enginePromise.catch(resetEngine);
     loadedModel = modelId;
   }
   const engine = await enginePromise;
   if (loadedModel !== modelId) {
     engine.setInitProgressCallback(report);
-    await engine.reload(modelId);
+    try {
+      await engine.reload(modelId);
+    } catch (error) {
+      resetEngine();
+      throw error;
+    }
     loadedModel = modelId;
   }
   return engine;
@@ -61,22 +99,46 @@ export function stripThinking(text) {
   return text.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trimStart();
 }
 
+// Notes are plain text: markdown bold would show as literal asterisks.
+const clean = (text) => stripThinking(text).replace(/\*\*/g, '');
+
+/** Forget a crashed engine (e.g. the GPU ran out of memory) so the next call starts fresh. */
+function resetEngine() {
+  // Ending the worker frees its GPU memory even when the engine itself is broken.
+  worker?.terminate();
+  worker = null;
+  enginePromise = null;
+  loadedModel = null;
+}
+
 /** Stream an answer. `onText` gets the whole answer so far. */
-export async function complete(modelId, messages, { onText = () => {}, maxTokens = 700 } = {}) {
+export async function complete(modelId, messages, options = {}) {
+  try {
+    return await stream(modelId, messages, options);
+  } catch (error) {
+    resetEngine();
+    throw error;
+  }
+}
+
+async function stream(modelId, messages, { onText = () => {}, maxTokens = 700 } = {}) {
   const engine = await loadModel(modelId);
   const stream = await engine.chat.completions.create({
     messages,
     stream: true,
     max_tokens: maxTokens,
     temperature: 0.4,
+    // Small models fall into loops; this keeps them from repeating a phrase.
+    repetition_penalty: 1.15,
+    frequency_penalty: 0.4,
     ...(modelId.startsWith('Qwen3') ? { extra_body: { enable_thinking: false } } : {}),
   });
   let text = '';
   for await (const chunk of stream) {
     text += chunk.choices[0]?.delta?.content || '';
-    onText(stripThinking(text));
+    onText(clean(text));
   }
-  return stripThinking(text).trim();
+  return clean(text).trim();
 }
 
 /** Split long text on paragraph boundaries so each piece fits the model's 4k context. */

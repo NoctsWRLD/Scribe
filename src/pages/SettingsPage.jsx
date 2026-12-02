@@ -518,7 +518,7 @@ export default function SettingsPage() {
             onChange={handleReminders}
           />
         </div>
-        <button type="button" onClick={handlePreferencesSave} className="btn btn-primary mt-5">
+        <button type="button" onClick={handlePreferencesSave} className="btn btn-primary mt-5 self-start">
           {t('Shrani nastavitve')}
         </button>
         <Note note={preferenceNote} />
@@ -612,9 +612,9 @@ export default function SettingsPage() {
       <SettingsSection
         id="brisanje"
         title={t('Izbriši račun')}
-        description={t('Predmeti, naloge, preverjanja, kartice, seje fokusa in sporočila se izbrišejo. Tega ni mogoče razveljaviti.')}
+        description={t('Predmeti, naloge, preverjanja, kartice, zapiski, urnik, seje fokusa in sporočila se izbrišejo. Tega ni mogoče razveljaviti.')}
       >
-        <button type="button" onClick={() => setDeleteOpen(true)} className="btn btn-danger">{t('Izbriši račun')}</button>
+        <button type="button" onClick={() => setDeleteOpen(true)} className="btn btn-danger self-start">{t('Izbriši račun')}</button>
       </SettingsSection>
 
       <DeleteAccountModal

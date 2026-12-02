@@ -72,12 +72,8 @@ export async function createUserProfile(uid, { displayName, email, consent }) {
     createdAt: serverTimestamp(),
     ...(consent ? { consent: { ...consent, acceptedAt: serverTimestamp() } } : {}),
   });
-  await setDoc(doc(db, 'publicProfiles', uid), {
-    displayName,
-    searchName: displayName.toLocaleLowerCase('sl-SI'),
-    photoURL: '',
-    createdAt: serverTimestamp(),
-  });
+  // The sign-in listener may already have created it; overwriting would be refused.
+  await ensurePublicProfile(uid, displayName);
 }
 
 export async function updateProfileDocuments(uid, { displayName, school }) {

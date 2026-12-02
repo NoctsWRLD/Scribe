@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Select from './Select';
-import { MODELS, hasWebGPU, loadModel, readModelChoice, saveModelChoice } from '../services/localModel';
+import { hasWebGPU, loadModel, modelsFor, readModelChoice, saveModelChoice, supportsF16 } from '../services/localModel';
 import { useI18n } from '../i18n';
 
 /** Which local model to use, and whether it is downloaded yet. */
@@ -9,6 +9,18 @@ export function useLocalModel() {
   const [modelId, setModelId] = useState(readModelChoice);
   const [status, setStatus] = useState('idle');
   const [progress, setProgress] = useState(0);
+  const [f16, setF16] = useState(null);
+  const supported = hasWebGPU();
+
+  useEffect(() => {
+    if (!supported) return;
+    supportsF16().then(setF16);
+  }, [supported]);
+
+  // Until the GPU check returns, offer nothing that might not run.
+  const models = f16 === null ? [] : modelsFor(f16);
+  // A saved choice this device cannot run falls back to the first one it can.
+  const activeId = models.some((model) => model.id === modelId) ? modelId : models[0]?.id;
 
   function choose(id) {
     saveModelChoice(id);
@@ -20,7 +32,7 @@ export function useLocalModel() {
   async function ensure() {
     setStatus('loading');
     try {
-      await loadModel(modelId, setProgress);
+      await loadModel(activeId, setProgress);
       setStatus('ready');
     } catch (error) {
       console.error('Model se ni naložil:', error);
@@ -29,12 +41,12 @@ export function useLocalModel() {
     }
   }
 
-  return { modelId, choose, status, progress, ensure, supported: hasWebGPU() };
+  return { modelId: activeId, models, choose, status, progress, ensure, supported, ready: Boolean(activeId) };
 }
 
 export default function ModelPicker({ model, id = 'model-picker' }) {
   const { t } = useI18n();
-  const current = MODELS.find((item) => item.id === model.modelId) || MODELS[0];
+  const current = model.models.find((item) => item.id === model.modelId);
 
   if (!model.supported) {
     return (
@@ -51,10 +63,10 @@ export default function ModelPicker({ model, id = 'model-picker' }) {
         id={id}
         value={model.modelId}
         onChange={(event) => model.choose(event.target.value)}
-        disabled={model.status === 'loading'}
+        disabled={model.status === 'loading' || !model.ready}
         className="field"
       >
-        {MODELS.map((item) => (
+        {model.models.map((item) => (
           <option key={item.id} value={item.id}>{item.name}</option>
         ))}
       </Select>
@@ -71,7 +83,7 @@ export default function ModelPicker({ model, id = 'model-picker' }) {
         <p className="text-small text-rp-muted">
           {model.status === 'ready'
             ? t('Model teče na tvoji napravi. Nič ne zapusti brskalnika.')
-            : t('Brezplačno in zasebno: model teče na tvoji napravi. Ob prvi uporabi se prenese (potrebuje približno {size} MB pomnilnika).', { size: current.memoryMB })}
+            : t('Brezplačno in zasebno: model teče na tvoji napravi. Ob prvi uporabi se prenese (potrebuje približno {size} MB pomnilnika).', { size: current?.memoryMB ?? '…' })}
         </p>
       )}
     </div>
