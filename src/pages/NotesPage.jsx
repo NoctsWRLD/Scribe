@@ -1,0 +1,251 @@
+import { useRef, useState } from 'react';
+import { useSubjects } from '../hooks/useFirestore';
+import { useNotes } from '../hooks/useStudy';
+import Modal from '../components/Modal';
+import Select from '../components/Select';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import Skeleton from '../components/Skeleton';
+import ModelPicker, { useLocalModel } from '../components/ModelPicker';
+import { BookIcon, TrashIcon } from '../components/icons';
+import { ACCEPTED_FILES, extractText } from '../utils/extractText';
+import { chunkText, complete } from '../services/localModel';
+import { formatDate, getSlovenianDateKey } from '../utils/dates';
+import { useI18n } from '../i18n';
+
+const MAX_NOTE_LENGTH = 60000;
+// shortcut: very long files are cut to the first 12 parts (~48k chars); summarise per chapter if students need whole books.
+const MAX_PARTS = 12;
+
+function SubjectSelect({ id, value, onChange, subjects }) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <label className="field-label" htmlFor={id}>{t('Predmet')}</label>
+      <Select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="field">
+        <option value="">{t('Brez predmeta')}</option>
+        {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+      </Select>
+    </div>
+  );
+}
+
+/**
+ * Zapiski: upload a PDF or Word file, let the local model turn it into study
+ * notes, edit them, save them. The file is read in the browser and never
+ * uploaded; only the saved note goes to the account.
+ */
+export default function NotesPage() {
+  const { t, localeMeta, localeTag } = useI18n();
+  const { subjects } = useSubjects();
+  const { notes, loading, error, addNote, updateNote, deleteNote } = useNotes();
+  const model = useLocalModel();
+  const fileRef = useRef(null);
+
+  const [draft, setDraft] = useState(null);
+  const [reading, setReading] = useState(false);
+  const [working, setWorking] = useState('');
+  const [message, setMessage] = useState(null);
+  const [openNote, setOpenNote] = useState(null);
+
+  async function handleFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setMessage(null);
+    setReading(true);
+    try {
+      const text = await extractText(file);
+      setDraft({
+        title: file.name.replace(/\.[^.]+$/, '').slice(0, 120),
+        source: file.name.slice(0, 200),
+        subjectId: '',
+        text,
+        content: '',
+      });
+    } catch (readError) {
+      console.error('Branje datoteke ni uspelo:', readError);
+      setMessage({ tone: 'danger', text: t(readError.known ? readError.message : 'Datoteke ni bilo mogoče prebrati.') });
+    } finally {
+      setReading(false);
+    }
+  }
+
+  async function makeNotes() {
+    const parts = chunkText(draft.text).slice(0, MAX_PARTS);
+    const system = `You turn school material into concise study notes for a student. Write only in ${localeMeta.label}. Use short headings and "- " bullet points. Keep key terms, definitions, names, dates and formulas. No introduction and no closing remarks.`;
+    setMessage(null);
+    try {
+      await model.ensure();
+      let notesSoFar = '';
+      for (let index = 0; index < parts.length; index += 1) {
+        setWorking(t('Delam zapiske: del {part} od {total} …', { part: index + 1, total: parts.length }));
+        const prefix = notesSoFar ? `${notesSoFar}\n\n` : '';
+        const answer = await complete(model.modelId, [
+          { role: 'system', content: system },
+          { role: 'user', content: `Part ${index + 1} of ${parts.length} of "${draft.title}":\n\n${parts[index]}` },
+        ], { onText: (text) => setDraft((previous) => ({ ...previous, content: prefix + text })) });
+        notesSoFar = prefix + answer;
+      }
+      setDraft((previous) => ({ ...previous, content: notesSoFar.slice(0, MAX_NOTE_LENGTH) }));
+    } catch (modelError) {
+      console.error('Zapiski niso nastali:', modelError);
+      setMessage({ tone: 'danger', text: t('Zapiskov ni bilo mogoče narediti. Poskusi z manjšim modelom.') });
+    } finally {
+      setWorking('');
+    }
+  }
+
+  async function saveDraft(useRawText) {
+    const content = (useRawText ? draft.text : draft.content).trim().slice(0, MAX_NOTE_LENGTH);
+    const title = draft.title.trim() || t('Zapisek');
+    if (!content) return;
+    const id = await addNote({ title, subjectId: draft.subjectId, content, source: draft.source });
+    if (id) {
+      setDraft(null);
+      setMessage({ tone: 'good', text: t('Zapisek je shranjen.') });
+    }
+  }
+
+  async function saveOpenNote(event) {
+    event.preventDefault();
+    const title = openNote.title.trim();
+    const content = openNote.content.trim().slice(0, MAX_NOTE_LENGTH);
+    if (!title || !content) return;
+    await updateNote(openNote.id, { title, subjectId: openNote.subjectId || '', content });
+    setOpenNote(null);
+  }
+
+  const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name;
+  const busy = Boolean(working) || model.status === 'loading';
+
+  return (
+    <div className="space-y-8">
+      <section className="rise margin-rule">
+        <h1 className="text-page text-rp-text">{t('Zapiski')}</h1>
+        <p className="mt-2 max-w-xl text-body text-rp-muted">
+          {t('Naloži PDF ali Word in AI iz njega naredi zapiske. Datoteka ostane na tvoji napravi.')}
+        </p>
+        <div className="mt-5">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={reading || busy} className="btn btn-primary">
+            {reading ? t('Berem datoteko …') : t('Naloži datoteko')}
+          </button>
+          <input ref={fileRef} type="file" accept={ACCEPTED_FILES} onChange={handleFile} className="sr-only" tabIndex={-1} aria-hidden="true" />
+        </div>
+        {message && (
+          <p className="note mt-4 text-body" data-tone={message.tone === 'danger' ? 'danger' : undefined} role={message.tone === 'danger' ? 'alert' : 'status'}>
+            {message.text}
+          </p>
+        )}
+      </section>
+
+      {draft && (
+        <section className="border-t border-rp-line pt-5" aria-labelledby="draft-heading">
+          <h2 id="draft-heading" className="text-subtitle text-rp-text">{t('Nov zapisek')}</h2>
+          <p className="mt-1 text-small text-rp-muted">
+            {t('{source} · {count} znakov besedila', { source: draft.source, count: draft.text.length.toLocaleString(localeTag) })}
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="field-label" htmlFor="draft-title">{t('Naslov')}</label>
+              <input id="draft-title" required maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="field" />
+            </div>
+            <SubjectSelect id="draft-subject" value={draft.subjectId} onChange={(subjectId) => setDraft({ ...draft, subjectId })} subjects={subjects} />
+            <div className="sm:col-span-2">
+              <ModelPicker model={model} id="notes-model" />
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button type="button" onClick={makeNotes} disabled={busy || !model.supported} className="btn btn-primary">
+              {draft.content ? t('Naredi znova') : t('Naredi zapiske z AI')}
+            </button>
+            {draft.content && (
+              <button type="button" onClick={() => saveDraft(false)} disabled={busy} className="btn">{t('Shrani zapisek')}</button>
+            )}
+            <button type="button" onClick={() => saveDraft(true)} disabled={busy} className="btn btn-link">{t('Shrani besedilo brez AI')}</button>
+            <button type="button" onClick={() => setDraft(null)} disabled={busy} className="btn btn-link">{t('Prekliči')}</button>
+          </div>
+          {working && <p className="mt-3 text-small text-rp-muted" role="status" aria-live="polite">{working}</p>}
+
+          {draft.content && (
+            <div className="mt-4">
+              <label className="field-label" htmlFor="draft-content">{t('Zapiski')}</label>
+              <textarea
+                id="draft-content"
+                value={draft.content}
+                onChange={(event) => setDraft({ ...draft, content: event.target.value })}
+                readOnly={Boolean(working)}
+                rows={16}
+                className="field resize-y leading-relaxed"
+              />
+            </div>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="notes-heading">
+        <h2 id="notes-heading" className="sr-only">{t('Shranjeni zapiski')}</h2>
+        {loading ? (
+          <Skeleton />
+        ) : error ? (
+          <ErrorState message={t(error)} />
+        ) : notes.length === 0 ? (
+          <EmptyState
+            icon={<BookIcon className="h-5 w-5" />}
+            title={t('Še ni zapiskov')}
+            description={t('Naloži snov za test in dobil boš kratke zapiske za ponavljanje.')}
+          />
+        ) : (
+          <ul className="ledger">
+            {notes.map((note) => (
+              <li key={note.id} className="ledger-row flex items-center gap-2">
+                <button type="button" onClick={() => setOpenNote({ ...note })} className="min-w-0 flex-1 py-3 text-left">
+                  <span className="block truncate text-body font-semibold text-rp-text">{note.title}</span>
+                  <span className="block truncate text-small text-rp-muted">
+                    {[subjectName(note.subjectId), note.createdAt?.toDate && formatDate(getSlovenianDateKey(note.createdAt.toDate()), { day: 'numeric', month: 'short' }, localeTag)].filter(Boolean).join(' · ')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { if (window.confirm(t('Izbrišem ta zapisek?'))) deleteNote(note.id); }}
+                  className="btn btn-icon text-rp-muted hover:!text-rp-danger"
+                  aria-label={t('Izbriši zapisek {title}', { title: note.title })}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Modal
+        isOpen={Boolean(openNote)}
+        onClose={() => setOpenNote(null)}
+        title={t('Zapisek')}
+        size="lg"
+        footer={(
+          <>
+            <button type="button" onClick={() => setOpenNote(null)} className="btn">{t('Prekliči')}</button>
+            <button type="submit" form="note-form" className="btn btn-primary">{t('Shrani spremembe')}</button>
+          </>
+        )}
+      >
+        {openNote && (
+          <form id="note-form" onSubmit={saveOpenNote} className="grid gap-4">
+            <div>
+              <label className="field-label" htmlFor="note-title">{t('Naslov')}</label>
+              <input id="note-title" required maxLength={120} value={openNote.title} onChange={(event) => setOpenNote({ ...openNote, title: event.target.value })} className="field" />
+            </div>
+            <SubjectSelect id="note-subject" value={openNote.subjectId || ''} onChange={(subjectId) => setOpenNote({ ...openNote, subjectId })} subjects={subjects} />
+            <div>
+              <label className="field-label" htmlFor="note-content">{t('Zapiski')}</label>
+              <textarea id="note-content" required value={openNote.content} onChange={(event) => setOpenNote({ ...openNote, content: event.target.value })} rows={18} className="field resize-y leading-relaxed" />
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { app } from '../firebase';
-import { DEFAULT_THEME, normalizeThemeId } from '../utils/themes';
+import { ACCENTS, DEFAULT_THEME, TEXT_SIZES, normalizeThemeId } from '../utils/themes';
 
 const STORAGE_KEY = 'scribe.settings.v1';
 const THEME_KEY = 'scribe.theme';
@@ -10,7 +10,8 @@ const LEGACY_KEYS = { settings: 'smartstudy.settings.v1', theme: 'smartstudy.the
 
 const THEME_IDS = ['noc', 'dnevnik'];
 
-const DEFAULT_SETTINGS = { highContrast: false, reduceMotion: false };
+const DEFAULT_SETTINGS = { highContrast: false, reduceMotion: false, accent: 'vermilion', textSize: 'normal', reminders: false };
+const pick = (value, options, fallback) => (options.some((option) => option.id === value) ? value : fallback);
 const SettingsContext = createContext(null);
 
 function readSettings() {
@@ -21,6 +22,9 @@ function readSettings() {
     return {
       highContrast: typeof saved.highContrast === 'boolean' ? saved.highContrast : DEFAULT_SETTINGS.highContrast,
       reduceMotion: typeof saved.reduceMotion === 'boolean' ? saved.reduceMotion : DEFAULT_SETTINGS.reduceMotion,
+      accent: pick(saved.accent, ACCENTS, DEFAULT_SETTINGS.accent),
+      textSize: pick(saved.textSize, TEXT_SIZES, DEFAULT_SETTINGS.textSize),
+      reminders: saved.reminders === true,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -66,6 +70,8 @@ export function SettingsProvider({ children }) {
     root.dataset.theme = theme;
     root.dataset.contrast = settings.highContrast ? 'high' : 'normal';
     root.dataset.motion = settings.reduceMotion ? 'reduced' : 'full';
+    root.dataset.accent = settings.accent;
+    root.dataset.text = settings.textSize;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     } catch {
@@ -102,6 +108,9 @@ export function SettingsProvider({ children }) {
     setTheme,
     setHighContrast: (highContrast) => setSettings((previous) => ({ ...previous, highContrast })),
     setReduceMotion: (reduceMotion) => setSettings((previous) => ({ ...previous, reduceMotion })),
+    setAccent: (accent) => setSettings((previous) => ({ ...previous, accent: pick(accent, ACCENTS, previous.accent) })),
+    setReminders: (reminders) => setSettings((previous) => ({ ...previous, reminders })),
+    setTextSize: (textSize) => setSettings((previous) => ({ ...previous, textSize: pick(textSize, TEXT_SIZES, previous.textSize) })),
   }), [settings, theme, setTheme]);
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

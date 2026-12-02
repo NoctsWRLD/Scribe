@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, LOCALES, getLocale } from './locales.js';
 import appMessages from './messages.app.js';
+import featureMessages from './messages.features.js';
 
 /**
  * Translations.
@@ -212,11 +213,13 @@ const messages = {
 
 // The second dictionary must only add keys; a silent override would make a
 // translation change in one file disappear because of the other.
-for (const key of Object.keys(appMessages)) {
-  if (Object.prototype.hasOwnProperty.call(messages, key)) {
-    throw new Error(`Translation key defined twice: ${key}`);
+for (const extra of [appMessages, featureMessages]) {
+  for (const key of Object.keys(extra)) {
+    if (Object.prototype.hasOwnProperty.call(messages, key)) {
+      throw new Error(`Translation key defined twice: ${key}`);
+    }
+    messages[key] = extra[key];
   }
-  messages[key] = appMessages[key];
 }
 
 const values = Object.entries(messages);

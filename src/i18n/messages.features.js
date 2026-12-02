@@ -1,0 +1,148 @@
+/**
+ * Translations for notes, the assistant, the timetable, consent, reminders
+ * and personalisation. Same contract as `messages.js`:
+ * Slovenian key → [English, German, Italian, Croatian].
+ */
+const featureMessages = {
+  /* ── Sign-in and registration ─────────────────────────────────────────── */
+  'Skrij geslo': ['Hide password', 'Passwort verbergen', 'Nascondi password', 'Sakrij lozinku'],
+  'Pokaži geslo': ['Show password', 'Passwort anzeigen', 'Mostra password', 'Prikaži lozinku'],
+  'Nadaljuj z Googlom': ['Continue with Google', 'Weiter mit Google', 'Continua con Google', 'Nastavi s Googleom'],
+  'ali': ['or', 'oder', 'oppure', 'ili'],
+  'Napačno geslo ali e-pošta.': ['Wrong password or e-mail.', 'Falsches Passwort oder falsche E-Mail.', 'Password o e-mail errata.', 'Pogrešna lozinka ili e-pošta.'],
+  'Geslo ne izpolnjuje vseh pravil.': ['The password does not meet all the rules.', 'Das Passwort erfüllt nicht alle Regeln.', 'La password non rispetta tutte le regole.', 'Lozinka ne ispunjava sva pravila.'],
+  'Potrdi starost in pravilnik o zasebnosti.': ['Confirm your age and the privacy policy.', 'Bestätige dein Alter und die Datenschutzerklärung.', 'Conferma la tua età e l’informativa sulla privacy.', 'Potvrdi dob i pravila privatnosti.'],
+  'izpolnjeno': ['done', 'erfüllt', 'fatto', 'ispunjeno'],
+  'manjka': ['missing', 'fehlt', 'manca', 'nedostaje'],
+  'Gesli se ujemata.': ['The passwords match.', 'Die Passwörter stimmen überein.', 'Le password coincidono.', 'Lozinke se podudaraju.'],
+  'Vsaj 8 znakov': ['At least 8 characters', 'Mindestens 8 Zeichen', 'Almeno 8 caratteri', 'Najmanje 8 znakova'],
+  'Mala črka': ['A lower-case letter', 'Ein Kleinbuchstabe', 'Una lettera minuscola', 'Malo slovo'],
+  'Velika črka': ['A capital letter', 'Ein Großbuchstabe', 'Una lettera maiuscola', 'Veliko slovo'],
+  'Številka': ['A digit', 'Eine Ziffer', 'Un numero', 'Broj'],
+  'Vsaj 8 znakov, mala in velika črka ter številka.': ['At least 8 characters, a lower-case and a capital letter and a digit.', 'Mindestens 8 Zeichen, ein Klein- und ein Großbuchstabe und eine Ziffer.', 'Almeno 8 caratteri, una minuscola, una maiuscola e un numero.', 'Najmanje 8 znakova, malo i veliko slovo te broj.'],
+  'Brskalnik je zaprl okno za prijavo. Dovoli pojavna okna in poskusi znova.': ['The browser blocked the sign-in window. Allow pop-ups and try again.', 'Der Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups und versuche es erneut.', 'Il browser ha bloccato la finestra di accesso. Consenti i pop-up e riprova.', 'Preglednik je blokirao prozor za prijavu. Dopusti skočne prozore i pokušaj ponovno.'],
+  'Prijava z Googlom še ni vklopljena.': ['Google sign-in is not switched on yet.', 'Die Anmeldung mit Google ist noch nicht aktiviert.', 'L’accesso con Google non è ancora attivo.', 'Prijava s Googleom još nije uključena.'],
+  'Za ta e-poštni naslov že obstaja račun z geslom. Prijavi se z geslom.': ['An account with a password already exists for this e-mail. Sign in with your password.', 'Für diese E-Mail gibt es bereits ein Konto mit Passwort. Melde dich mit dem Passwort an.', 'Esiste già un account con password per questa e-mail. Accedi con la password.', 'Za ovu e-poštu već postoji račun s lozinkom. Prijavi se lozinkom.'],
+  'Prijava z Googlom ni uspela. Poskusi znova.': ['Google sign-in failed. Try again.', 'Die Anmeldung mit Google ist fehlgeschlagen. Versuche es erneut.', 'Accesso con Google non riuscito. Riprova.', 'Prijava s Googleom nije uspjela. Pokušaj ponovno.'],
+
+  /* ── Consent ──────────────────────────────────────────────────────────── */
+  'Starost': ['Age', 'Alter', 'Età', 'Dob'],
+  'Star sem 15 let ali več': ['I am 15 or older', 'Ich bin 15 oder älter', 'Ho 15 anni o più', 'Imam 15 ili više godina'],
+  'Mlajši sem od 15 let': ['I am under 15', 'Ich bin jünger als 15', 'Ho meno di 15 anni', 'Mlađi sam od 15 godina'],
+  'Starš ali skrbnik je prebral pravilnik o zasebnosti in se strinja, da uporabljam Scribe.': ['A parent or guardian has read the privacy policy and agrees that I use Scribe.', 'Ein Elternteil oder Erziehungsberechtigter hat die Datenschutzerklärung gelesen und ist einverstanden, dass ich Scribe nutze.', 'Un genitore o tutore ha letto l’informativa sulla privacy ed è d’accordo che io usi Scribe.', 'Roditelj ili skrbnik pročitao je pravila privatnosti i slaže se da koristim Scribe.'],
+  'Prebral sem': ['I have read the', 'Ich habe die', 'Ho letto l’', 'Pročitao sam'],
+  'pravilnik o zasebnosti': ['privacy policy', 'Datenschutzerklärung', 'informativa sulla privacy', 'pravila privatnosti'],
+  'in se z njim strinjam.': ['and I agree to it.', 'gelesen und stimme ihr zu.', 'e la accetto.', 'i slažem se s njima.'],
+  'Še en korak': ['One more step', 'Noch ein Schritt', 'Ancora un passo', 'Još jedan korak'],
+  'Preden nadaljuješ, potrdi starost in pravilnik o zasebnosti.': ['Before you continue, confirm your age and the privacy policy.', 'Bevor du weitermachst, bestätige dein Alter und die Datenschutzerklärung.', 'Prima di continuare, conferma la tua età e l’informativa sulla privacy.', 'Prije nastavka potvrdi dob i pravila privatnosti.'],
+  'Nadaljuj': ['Continue', 'Weiter', 'Continua', 'Nastavi'],
+  'Shranjujem …': ['Saving…', 'Speichere…', 'Salvo…', 'Spremam…'],
+  'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
+
+  /* ── Form validation (replaces the browser's own messages) ───────────── */
+  'Preveri to polje.': ['Check this field.', 'Prüfe dieses Feld.', 'Controlla questo campo.', 'Provjeri ovo polje.'],
+  'Označi to polje, če želiš nadaljevati.': ['Tick this box to continue.', 'Kreuze dieses Feld an, um fortzufahren.', 'Seleziona questa casella per continuare.', 'Označi ovo polje za nastavak.'],
+  'Izberi eno možnost.': ['Choose one option.', 'Wähle eine Option.', 'Scegli un’opzione.', 'Odaberi jednu mogućnost.'],
+  'Izpolni to polje.': ['Fill in this field.', 'Fülle dieses Feld aus.', 'Compila questo campo.', 'Ispuni ovo polje.'],
+  'Vpiši veljaven e-poštni naslov.': ['Enter a valid e-mail address.', 'Gib eine gültige E-Mail-Adresse ein.', 'Inserisci un indirizzo e-mail valido.', 'Upiši valjanu adresu e-pošte.'],
+  'Vpiši vsaj {count} znakov.': ['Enter at least {count} characters.', 'Gib mindestens {count} Zeichen ein.', 'Inserisci almeno {count} caratteri.', 'Upiši najmanje {count} znakova.'],
+  'Najmanjša vrednost je {value}.': ['The smallest value is {value}.', 'Der kleinste Wert ist {value}.', 'Il valore minimo è {value}.', 'Najmanja vrijednost je {value}.'],
+  'Največja vrednost je {value}.': ['The largest value is {value}.', 'Der größte Wert ist {value}.', 'Il valore massimo è {value}.', 'Najveća vrijednost je {value}.'],
+
+  /* ── 404 ──────────────────────────────────────────────────────────────── */
+  'Stran ne obstaja': ['Page not found', 'Seite nicht gefunden', 'Pagina non trovata', 'Stranica ne postoji'],
+  'Ta naslov ne vodi nikamor.': ['This address leads nowhere.', 'Diese Adresse führt nirgendwohin.', 'Questo indirizzo non porta da nessuna parte.', 'Ova adresa ne vodi nikamo.'],
+  'Naslov je napačen ali pa je bila stran premaknjena.': ['The address is wrong or the page has moved.', 'Die Adresse ist falsch oder die Seite wurde verschoben.', 'L’indirizzo è errato o la pagina è stata spostata.', 'Adresa je pogrešna ili je stranica premještena.'],
+  'Nazaj domov': ['Back home', 'Zurück zur Startseite', 'Torna alla home', 'Natrag na početnu'],
+
+  /* ── Local model ──────────────────────────────────────────────────────── */
+  'Ta brskalnik ne podpira WebGPU, zato AI ne more teči na tej napravi. Uporabi novejši Chrome ali Edge.': ['This browser does not support WebGPU, so the AI cannot run on this device. Use a recent Chrome or Edge.', 'Dieser Browser unterstützt WebGPU nicht, daher kann die KI auf diesem Gerät nicht laufen. Verwende ein aktuelles Chrome oder Edge.', 'Questo browser non supporta WebGPU, quindi l’IA non può funzionare su questo dispositivo. Usa Chrome o Edge recenti.', 'Ovaj preglednik ne podržava WebGPU pa AI ne može raditi na ovom uređaju. Koristi noviji Chrome ili Edge.'],
+  'Model AI': ['AI model', 'KI-Modell', 'Modello IA', 'AI model'],
+  'Nalagam model … {percent} %': ['Loading the model… {percent} %', 'Lade das Modell… {percent} %', 'Carico il modello… {percent} %', 'Učitavam model… {percent} %'],
+  'Modela ni bilo mogoče naložiti. Preveri povezavo ali izberi manjši model.': ['The model could not be loaded. Check your connection or choose a smaller model.', 'Das Modell konnte nicht geladen werden. Prüfe die Verbindung oder wähle ein kleineres Modell.', 'Impossibile caricare il modello. Controlla la connessione o scegli un modello più piccolo.', 'Model se nije mogao učitati. Provjeri vezu ili odaberi manji model.'],
+  'Model teče na tvoji napravi. Nič ne zapusti brskalnika.': ['The model runs on your device. Nothing leaves the browser.', 'Das Modell läuft auf deinem Gerät. Nichts verlässt den Browser.', 'Il modello funziona sul tuo dispositivo. Nulla lascia il browser.', 'Model radi na tvom uređaju. Ništa ne napušta preglednik.'],
+  'Brezplačno in zasebno: model teče na tvoji napravi. Ob prvi uporabi se prenese (potrebuje približno {size} MB pomnilnika).': ['Free and private: the model runs on your device. It downloads on first use (needs about {size} MB of memory).', 'Kostenlos und privat: Das Modell läuft auf deinem Gerät. Es wird bei der ersten Nutzung geladen (braucht etwa {size} MB Speicher).', 'Gratuito e privato: il modello funziona sul tuo dispositivo. Si scarica al primo uso (richiede circa {size} MB di memoria).', 'Besplatno i privatno: model radi na tvom uređaju. Preuzima se pri prvoj upotrebi (treba oko {size} MB memorije).'],
+
+  /* ── Notes ────────────────────────────────────────────────────────────── */
+  'Zapiski': ['Notes', 'Notizen', 'Appunti', 'Bilješke'],
+  'Zapisek': ['Note', 'Notiz', 'Appunto', 'Bilješka'],
+  'Naloži PDF ali Word in AI iz njega naredi zapiske. Datoteka ostane na tvoji napravi.': ['Upload a PDF or Word file and the AI turns it into notes. The file stays on your device.', 'Lade ein PDF oder Word-Dokument hoch und die KI macht Notizen daraus. Die Datei bleibt auf deinem Gerät.', 'Carica un PDF o un file Word e l’IA ne ricava appunti. Il file resta sul tuo dispositivo.', 'Učitaj PDF ili Word i AI od njega napravi bilješke. Datoteka ostaje na tvom uređaju.'],
+  'Naloži datoteko': ['Upload a file', 'Datei hochladen', 'Carica un file', 'Učitaj datoteku'],
+  'Berem datoteko …': ['Reading the file…', 'Lese die Datei…', 'Leggo il file…', 'Čitam datoteku…'],
+  'Nov zapisek': ['New note', 'Neue Notiz', 'Nuovo appunto', 'Nova bilješka'],
+  '{source} · {count} znakov besedila': ['{source} · {count} characters of text', '{source} · {count} Zeichen Text', '{source} · {count} caratteri di testo', '{source} · {count} znakova teksta'],
+  'Naslov': ['Title', 'Titel', 'Titolo', 'Naslov'],
+  'Naredi zapiske z AI': ['Make notes with AI', 'Notizen mit KI erstellen', 'Crea appunti con l’IA', 'Napravi bilješke s AI'],
+  'Naredi znova': ['Make again', 'Neu erstellen', 'Rifai', 'Napravi ponovno'],
+  'Shrani zapisek': ['Save note', 'Notiz speichern', 'Salva appunto', 'Spremi bilješku'],
+  'Shrani besedilo brez AI': ['Save the text without AI', 'Text ohne KI speichern', 'Salva il testo senza IA', 'Spremi tekst bez AI'],
+  'Delam zapiske: del {part} od {total} …': ['Making notes: part {part} of {total}…', 'Erstelle Notizen: Teil {part} von {total}…', 'Creo appunti: parte {part} di {total}…', 'Izrađujem bilješke: dio {part} od {total}…'],
+  'Zapiskov ni bilo mogoče narediti. Poskusi z manjšim modelom.': ['The notes could not be made. Try a smaller model.', 'Die Notizen konnten nicht erstellt werden. Versuche ein kleineres Modell.', 'Impossibile creare gli appunti. Prova un modello più piccolo.', 'Bilješke se nisu mogle izraditi. Pokušaj s manjim modelom.'],
+  'Zapisek je shranjen.': ['The note is saved.', 'Die Notiz ist gespeichert.', 'L’appunto è salvato.', 'Bilješka je spremljena.'],
+  'Shranjeni zapiski': ['Saved notes', 'Gespeicherte Notizen', 'Appunti salvati', 'Spremljene bilješke'],
+  'Še ni zapiskov': ['No notes yet', 'Noch keine Notizen', 'Ancora nessun appunto', 'Još nema bilješki'],
+  'Naloži snov za test in dobil boš kratke zapiske za ponavljanje.': ['Upload the material for a test and get short notes to revise from.', 'Lade den Stoff für eine Prüfung hoch und erhalte kurze Notizen zum Wiederholen.', 'Carica il materiale per una verifica e ottieni brevi appunti per ripassare.', 'Učitaj gradivo za provjeru i dobit ćeš kratke bilješke za ponavljanje.'],
+  'Izbrišem ta zapisek?': ['Delete this note?', 'Diese Notiz löschen?', 'Eliminare questo appunto?', 'Izbrisati ovu bilješku?'],
+  'Izbriši zapisek {title}': ['Delete note {title}', 'Notiz {title} löschen', 'Elimina appunto {title}', 'Izbriši bilješku {title}'],
+  'Izberi datoteko PDF ali Word (.docx).': ['Choose a PDF or Word (.docx) file.', 'Wähle eine PDF- oder Word-Datei (.docx).', 'Scegli un file PDF o Word (.docx).', 'Odaberi PDF ili Word (.docx) datoteku.'],
+  'Datoteka je prevelika. Največ 20 MB.': ['The file is too big. 20 MB at most.', 'Die Datei ist zu groß. Höchstens 20 MB.', 'Il file è troppo grande. Massimo 20 MB.', 'Datoteka je prevelika. Najviše 20 MB.'],
+  'V datoteki ni besedila. Skenirani PDF-ji brez besedila niso podprti.': ['The file has no text. Scanned PDFs without text are not supported.', 'Die Datei enthält keinen Text. Gescannte PDFs ohne Text werden nicht unterstützt.', 'Il file non contiene testo. I PDF scansionati senza testo non sono supportati.', 'U datoteci nema teksta. Skenirani PDF-ovi bez teksta nisu podržani.'],
+  'Datoteke ni bilo mogoče prebrati.': ['The file could not be read.', 'Die Datei konnte nicht gelesen werden.', 'Impossibile leggere il file.', 'Datoteka se nije mogla pročitati.'],
+
+  /* ── Assistant ────────────────────────────────────────────────────────── */
+  'Asistent': ['Assistant', 'Assistent', 'Assistente', 'Asistent'],
+  'Vprašaj za razlago, primer ali kviz. Pogovor ostane v tem zavihku.': ['Ask for an explanation, an example or a quiz. The conversation stays in this tab.', 'Frag nach einer Erklärung, einem Beispiel oder einem Quiz. Das Gespräch bleibt in diesem Tab.', 'Chiedi una spiegazione, un esempio o un quiz. La conversazione resta in questa scheda.', 'Pitaj za objašnjenje, primjer ili kviz. Razgovor ostaje u ovoj kartici.'],
+  'Vprašaj o zapisku': ['Ask about a note', 'Zu einer Notiz fragen', 'Chiedi su un appunto', 'Pitaj o bilješci'],
+  'Brez zapiska': ['No note', 'Keine Notiz', 'Nessun appunto', 'Bez bilješke'],
+  'Pogovor': ['Conversation', 'Gespräch', 'Conversazione', 'Razgovor'],
+  'Na primer: »Razloži mi fotosintezo v treh stavkih.«': ['For example: “Explain photosynthesis in three sentences.”', 'Zum Beispiel: „Erkläre mir die Photosynthese in drei Sätzen.“', 'Per esempio: «Spiegami la fotosintesi in tre frasi.»', 'Na primjer: »Objasni mi fotosintezu u tri rečenice.«'],
+  'Ti': ['You', 'Du', 'Tu', 'Ti'],
+  'Asistent ni mogel odgovoriti. Poskusi znova ali izberi manjši model.': ['The assistant could not answer. Try again or choose a smaller model.', 'Der Assistent konnte nicht antworten. Versuche es erneut oder wähle ein kleineres Modell.', 'L’assistente non ha potuto rispondere. Riprova o scegli un modello più piccolo.', 'Asistent nije mogao odgovoriti. Pokušaj ponovno ili odaberi manji model.'],
+  'Tvoje vprašanje': ['Your question', 'Deine Frage', 'La tua domanda', 'Tvoje pitanje'],
+  'Razmišljam …': ['Thinking…', 'Denke nach…', 'Sto pensando…', 'Razmišljam…'],
+  'Nov pogovor': ['New conversation', 'Neues Gespräch', 'Nuova conversazione', 'Novi razgovor'],
+
+  /* ── Timetable ────────────────────────────────────────────────────────── */
+  'Šolski urnik': ['School timetable', 'Stundenplan', 'Orario scolastico', 'Školski raspored'],
+  'Ure, ki se ponavljajo vsak teden.': ['Lessons that repeat every week.', 'Stunden, die sich jede Woche wiederholen.', 'Lezioni che si ripetono ogni settimana.', 'Sati koji se ponavljaju svaki tjedan.'],
+  'Uredi urnik': ['Edit timetable', 'Stundenplan bearbeiten', 'Modifica orario', 'Uredi raspored'],
+  'Shrani urnik': ['Save timetable', 'Stundenplan speichern', 'Salva orario', 'Spremi raspored'],
+  'Urnik je shranjen.': ['The timetable is saved.', 'Der Stundenplan ist gespeichert.', 'L’orario è salvato.', 'Raspored je spremljen.'],
+  'Urnika ni bilo mogoče shraniti. Poskusi znova.': ['The timetable could not be saved. Try again.', 'Der Stundenplan konnte nicht gespeichert werden. Versuche es erneut.', 'Impossibile salvare l’orario. Riprova.', 'Raspored se nije mogao spremiti. Pokušaj ponovno.'],
+  'Ure na dan': ['Lessons a day', 'Stunden pro Tag', 'Ore al giorno', 'Sati dnevno'],
+  'Prva ura': ['First lesson', 'Erste Stunde', 'Prima ora', 'Prvi sat'],
+  'Dolžina ure (min)': ['Lesson length (min)', 'Stundenlänge (Min.)', 'Durata dell’ora (min)', 'Trajanje sata (min)'],
+  'Odmor (min)': ['Break (min)', 'Pause (Min.)', 'Pausa (min)', 'Odmor (min)'],
+  'Dnevi': ['Days', 'Tage', 'Giorni', 'Dani'],
+  'pon–pet': ['Mon–Fri', 'Mo–Fr', 'lun–ven', 'pon–pet'],
+  'pon–sob': ['Mon–Sat', 'Mo–Sa', 'lun–sab', 'pon–sub'],
+  'pon–ned': ['Mon–Sun', 'Mo–So', 'lun–dom', 'pon–ned'],
+  'Ura': ['Lesson', 'Stunde', 'Ora', 'Sat'],
+  '{day}, {lesson}. ura': ['{day}, lesson {lesson}', '{day}, {lesson}. Stunde', '{day}, {lesson}ª ora', '{day}, {lesson}. sat'],
+  'Najprej dodaj predmete, nato jih razporedi v urnik.': ['Add your subjects first, then place them in the timetable.', 'Füge zuerst deine Fächer hinzu und ordne sie dann im Stundenplan an.', 'Aggiungi prima le materie, poi inseriscile nell’orario.', 'Najprije dodaj predmete, a zatim ih rasporedi.'],
+
+  /* ── Reminders ────────────────────────────────────────────────────────── */
+  'Kmalu preverjanje': ['Test coming up', 'Bald eine Prüfung', 'Verifica in arrivo', 'Uskoro provjera'],
+  'Rok je danes': ['Due today', 'Heute fällig', 'Scade oggi', 'Rok je danas'],
+  'Rok je jutri': ['Due tomorrow', 'Morgen fällig', 'Scade domani', 'Rok je sutra'],
+  'Opomniki pred roki in testi': ['Reminders before deadlines and tests', 'Erinnerungen vor Fristen und Prüfungen', 'Promemoria prima di scadenze e verifiche', 'Podsjetnici prije rokova i provjera'],
+  'Obvestilo dan pred rokom naloge in dva dni pred preverjanjem. Deluje, ko je Scribe odprt ali nameščen.': ['A notification the day before a task is due and two days before a test. Works while Scribe is open or installed.', 'Eine Benachrichtigung am Tag vor einer Frist und zwei Tage vor einer Prüfung. Funktioniert, wenn Scribe geöffnet oder installiert ist.', 'Una notifica il giorno prima della scadenza di un compito e due giorni prima di una verifica. Funziona quando Scribe è aperto o installato.', 'Obavijest dan prije roka zadatka i dva dana prije provjere. Radi kad je Scribe otvoren ili instaliran.'],
+  'Ta brskalnik ne podpira obvestil.': ['This browser does not support notifications.', 'Dieser Browser unterstützt keine Benachrichtigungen.', 'Questo browser non supporta le notifiche.', 'Ovaj preglednik ne podržava obavijesti.'],
+  'Obvestila so v brskalniku izklopljena. Dovoli jih v nastavitvah strani.': ['Notifications are blocked in the browser. Allow them in the site settings.', 'Benachrichtigungen sind im Browser blockiert. Erlaube sie in den Website-Einstellungen.', 'Le notifiche sono bloccate nel browser. Consentile nelle impostazioni del sito.', 'Obavijesti su blokirane u pregledniku. Dopusti ih u postavkama stranice.'],
+
+  /* ── Profile picture and appearance ───────────────────────────────────── */
+  'Spremeni sliko': ['Change picture', 'Bild ändern', 'Cambia immagine', 'Promijeni sliku'],
+  'Odstrani sliko': ['Remove picture', 'Bild entfernen', 'Rimuovi immagine', 'Ukloni sliku'],
+  'Slika je shranjena.': ['The picture is saved.', 'Das Bild ist gespeichert.', 'L’immagine è salvata.', 'Slika je spremljena.'],
+  'Slika je odstranjena.': ['The picture is removed.', 'Das Bild ist entfernt.', 'L’immagine è stata rimossa.', 'Slika je uklonjena.'],
+  'Izberi sliko (JPG, PNG ali WebP).': ['Choose a picture (JPG, PNG or WebP).', 'Wähle ein Bild (JPG, PNG oder WebP).', 'Scegli un’immagine (JPG, PNG o WebP).', 'Odaberi sliku (JPG, PNG ili WebP).'],
+  'Slike ni bilo mogoče shraniti. Poskusi z manjšo sliko.': ['The picture could not be saved. Try a smaller one.', 'Das Bild konnte nicht gespeichert werden. Versuche ein kleineres.', 'Impossibile salvare l’immagine. Prova con una più piccola.', 'Slika se nije mogla spremiti. Pokušaj s manjom.'],
+  'Slike ni bilo mogoče odstraniti. Poskusi znova.': ['The picture could not be removed. Try again.', 'Das Bild konnte nicht entfernt werden. Versuche es erneut.', 'Impossibile rimuovere l’immagine. Riprova.', 'Slika se nije mogla ukloniti. Pokušaj ponovno.'],
+  'Tema, barva, velikost besedila, kontrast in gibanje. Velja takoj in se shrani v tem brskalniku.': ['Theme, colour, text size, contrast and motion. Applies at once and is saved in this browser.', 'Thema, Farbe, Textgröße, Kontrast und Bewegung. Gilt sofort und wird in diesem Browser gespeichert.', 'Tema, colore, dimensione del testo, contrasto e movimento. Vale subito e si salva in questo browser.', 'Tema, boja, veličina teksta, kontrast i pokret. Vrijedi odmah i sprema se u ovom pregledniku.'],
+  'Velikost besedila': ['Text size', 'Textgröße', 'Dimensione del testo', 'Veličina teksta'],
+  'Barva poudarka': ['Accent colour', 'Akzentfarbe', 'Colore di accento', 'Boja naglaska'],
+  'Običajna': ['Normal', 'Normal', 'Normale', 'Uobičajena'],
+  'Večja': ['Larger', 'Größer', 'Più grande', 'Veća'],
+};
+
+export default featureMessages;

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/scribe-logo.svg" />
     <link rel="apple-touch-icon" href="/scribe-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#14120f" />
     <!-- Apply the saved theme before the first paint. Without this a visitor
@@ -21,6 +22,8 @@
           var saved = JSON.parse(localStorage.getItem('scribe.settings.v1') || '{}');
           root.dataset.contrast = saved.highContrast ? 'high' : 'normal';
           root.dataset.motion = saved.reduceMotion ? 'reduced' : 'full';
+          if (saved.accent) root.dataset.accent = String(saved.accent);
+          if (saved.textSize) root.dataset.text = String(saved.textSize);
         } catch (error) {
           // A blocked localStorage still gets the default dark theme.
         }
@@ -58,14 +61,7 @@
          parsed. Without this the first text is painted in the fallback face. -->
     <link
       rel="preload"
-      href="/src/assets/fonts/fraunces-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/src/assets/fonts/karla-latin.woff2"
+      href="/src/assets/fonts/satoshi-variable.woff2"
       as="font"
       type="font/woff2"
       crossorigin

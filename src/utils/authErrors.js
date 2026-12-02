@@ -6,7 +6,7 @@ const MESSAGES = {
   'auth/wrong-password': 'Geslo ni pravilno. Vpiši geslo za svoj račun.',
   'auth/invalid-credential': 'Geslo ni pravilno. Vpiši geslo za svoj račun.',
   'auth/user-mismatch': 'Ta račun je prijavljen z drugačnim geslom.',
-  'auth/weak-password': 'Geslo je prekratko. Uporabi vsaj 10 znakov.',
+  'auth/weak-password': 'Geslo ne izpolnjuje vseh pravil.',
   'auth/invalid-email': 'E-poštni naslov ni veljaven. Preveri, ali vsebuje @ in domeno.',
   'auth/email-already-in-use': 'Ta e-poštni naslov je že zaseden.',
   'auth/requires-recent-login': 'Zaradi varnosti se moraš znova prijaviti in nato poskusiti še enkrat.',
@@ -26,4 +26,15 @@ export function authErrorMessage(error) {
   if (code === 'auth/invalid-email') return MESSAGES['auth/invalid-email'];
   if (code === 'auth/user-not-found') return 'Ta račun ne obstaja.';
   return 'Nekaj je šlo narobe. Poskusi znova.';
+}
+
+/** Google sign-in errors. `null` means the student closed the window on purpose. */
+export function googleErrorMessage(error) {
+  const code = error?.code || '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return null;
+  if (code === 'auth/popup-blocked') return 'Brskalnik je zaprl okno za prijavo. Dovoli pojavna okna in poskusi znova.';
+  if (code === 'auth/operation-not-allowed') return 'Prijava z Googlom še ni vklopljena.';
+  if (code === 'auth/account-exists-with-different-credential') return 'Za ta e-poštni naslov že obstaja račun z geslom. Prijavi se z geslom.';
+  if (code === 'auth/network-request-failed') return 'Povezava ni uspela. Preveri internet in poskusi znova.';
+  return 'Prijava z Googlom ni uspela. Poskusi znova.';
 }

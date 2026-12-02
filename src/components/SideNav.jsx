@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { useSubjects } from '../hooks/useFirestore';
 import Logo from './Logo';
 import NavIcon from './NavIcon';
+import Avatar from './Avatar';
 import { ChevronDownIcon, GearIcon, LogOutIcon, UserIcon, XIcon } from './icons';
 
 function DestinationLink({ item, pathname, onNavigate }) {
@@ -94,9 +95,9 @@ function AccountDropdown() {
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-12 w-full items-center gap-3 border-t border-rp-line px-3 py-2 text-left text-body text-rp-text transition-colors hover:bg-rp-overlay"
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rp-raised font-display text-sm font-semibold text-rp-text">
-          {initial || <UserIcon className="h-4 w-4" />}
-        </span>
+        {initial ? <Avatar name={name} photoURL={userProfile?.photoURL} size={32} /> : (
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-rp-raised text-rp-text"><UserIcon className="h-4 w-4" /></span>
+        )}
         <span className="min-w-0 flex-1 truncate">{name || t('Račun')}</span>
         <ChevronDownIcon className={`h-4 w-4 shrink-0 text-rp-muted transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>

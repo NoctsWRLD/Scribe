@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { isFirebaseConfigured } from '../firebase';
 import FirebaseSetupNotice from '../components/FirebaseSetupNotice';
-import { AuthField, AuthShell, AuthSubmit } from '../components/AuthShell';
+import { AuthField, AuthShell, AuthSubmit, GoogleButton, OrDivider } from '../components/AuthShell';
+import { googleErrorMessage } from '../utils/authErrors';
 import { useSeo } from '../hooks/useSeo';
 import { useI18n } from '../i18n';
 
 export default function LoginPage() {
-  const { login, resetPassword, currentUser } = useAuth();
+  const { login, loginWithGoogle, resetPassword, currentUser } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login');
@@ -38,8 +39,22 @@ export default function LoginPage() {
           ? t('Preveč poskusov zaporedoma. Počakaj minuto in poskusi znova.')
           : loginError?.code === 'auth/network-request-failed'
             ? t('Povezava ni uspela. Preveri internet in poskusi znova.')
-            : t('E-pošta ali geslo ni pravilno.'),
+            : t('Napačno geslo ali e-pošta.'),
       );
+    }
+    setLoading(false);
+  }
+
+  async function handleGoogle() {
+    setError('');
+    setNotice('');
+    setLoading(true);
+    try {
+      await loginWithGoogle();
+      navigate('/dashboard');
+    } catch (googleError) {
+      const message = googleErrorMessage(googleError);
+      if (message) setError(t(message));
     }
     setLoading(false);
   }
@@ -108,6 +123,8 @@ export default function LoginPage() {
         </>
       }
     >
+      <GoogleButton onClick={handleGoogle} disabled={loading} />
+      <div className="my-5"><OrDivider /></div>
       <form onSubmit={handleLogin} className="grid gap-4">
         <AuthField
           label={t('E-pošta')}

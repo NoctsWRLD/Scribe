@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { app } from '../firebase';
-import { DEFAULT_LOCALE, detectLocale, getLocale, isLocale, normalizeLocale, resolveLocale } from './locales';
+import { DEFAULT_LOCALE, getLocale, isLocale, normalizeLocale, resolveLocale } from './locales';
 import { translate } from './messages';
 import { counted, nounForm } from './plural';
 
@@ -13,11 +13,10 @@ function readStoredLocale() {
     const stored = normalizeLocale(localStorage.getItem(STORAGE_KEY));
     if (stored) return stored;
   } catch {
-    // Private mode can block storage; the browser language still applies.
+    // Private mode can block storage; Slovenian still applies.
   }
-  if (typeof navigator !== 'undefined' && Array.isArray(navigator.languages)) {
-    return detectLocale(navigator.languages);
-  }
+  // Scribe is a Slovenian service: a first visit is in Slovenian whatever the
+  // browser language is. The visitor can switch in the header.
   return DEFAULT_LOCALE;
 }
 
@@ -42,6 +41,42 @@ export function I18nProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = meta.htmlLang;
   }, [meta.htmlLang]);
+
+  // The browser's own form messages ("Please fill in this field") follow the
+  // browser language, not the app's. Replace them in every form.
+  useEffect(() => {
+    const t = (key, params) => translate(locale, key, params);
+    function onInvalid(event) {
+      const field = event.target;
+      const v = field?.validity;
+      if (!v || !field.setCustomValidity) return;
+      let message = t('Preveri to polje.');
+      if (v.valueMissing) {
+        message = field.type === 'checkbox' ? t('Označi to polje, če želiš nadaljevati.')
+          : field.type === 'radio' ? t('Izberi eno možnost.')
+            : t('Izpolni to polje.');
+      } else if (v.typeMismatch && field.type === 'email') message = t('Vpiši veljaven e-poštni naslov.');
+      else if (v.tooShort) message = t('Vpiši vsaj {count} znakov.', { count: field.minLength });
+      else if (v.rangeUnderflow) message = t('Najmanjša vrednost je {value}.', { value: field.min });
+      else if (v.rangeOverflow) message = t('Največja vrednost je {value}.', { value: field.max });
+      field.setCustomValidity(message);
+    }
+    function onEdit(event) {
+      event.target?.setCustomValidity?.('');
+      // A radio group shares one validity; clear the whole group.
+      if (event.target?.type === 'radio' && event.target.form && event.target.name) {
+        for (const radio of event.target.form.querySelectorAll(`input[type="radio"][name="${CSS.escape(event.target.name)}"]`)) radio.setCustomValidity('');
+      }
+    }
+    document.addEventListener('invalid', onInvalid, true);
+    document.addEventListener('input', onEdit, true);
+    document.addEventListener('change', onEdit, true);
+    return () => {
+      document.removeEventListener('invalid', onInvalid, true);
+      document.removeEventListener('input', onEdit, true);
+      document.removeEventListener('change', onEdit, true);
+    };
+  }, [locale]);
 
   const setLocale = useCallback(
     async (next) => {

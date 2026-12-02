@@ -6,6 +6,8 @@ export const PAGE_TITLES = {
   '/exams': 'Preverjanja',
   '/flashcards': 'Kartice',
   '/schedule': 'Urnik',
+  '/notes': 'Zapiski',
+  '/assistant': 'Asistent',
   '/chat': 'Klepet',
   '/friends': 'Prijatelji',
   '/profile': 'Moj profil',

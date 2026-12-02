@@ -122,6 +122,21 @@ describe('token system', () => {
     }
   });
 
+  it.each([
+    ['light', light, ':root'],
+    ['dark', dark, ":root[data-theme='noc']"],
+  ])('%s theme — every accent choice keeps the action colours readable', (_name, base, prefix) => {
+    for (const accent of ['blue', 'green', 'violet']) {
+      const tokens = { ...base, ...readBlock(`${prefix}[data-accent='${accent}']`) };
+      expect(contrast(tokens['rp-accent'], tokens['rp-canvas']), `${accent} accent on canvas`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens['rp-accent-ink'], tokens['rp-accent']), `${accent} accent-ink`).toBeGreaterThanOrEqual(4.5);
+      for (const fill of ['rp-mark', 'rp-mark-hover']) {
+        expect(contrast(tokens['rp-mark-ink'], tokens[fill]), `${accent} mark-ink on ${fill}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(tokens['rp-rule'], tokens['rp-canvas']), `${accent} rule`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('keeps the margin rule readable as a line on every surface', () => {
     for (const [name, tokens] of THEMES) {
       for (const surface of ['rp-canvas', 'rp-raised']) {
@@ -145,20 +160,18 @@ describe('token system', () => {
 });
 
 describe('type and spacing roles', () => {
-  it('pairs a display face, a reading face and a mono face', () => {
-    expect(css).toMatch(/--font-display: 'Fraunces'/);
-    expect(css).toMatch(/--font-sans: 'Karla'/);
-    expect(css).toMatch(/--font-mono: 'JetBrains Mono'/);
+  it('uses one face, Satoshi, for display and reading', () => {
+    expect(css).toMatch(/--font-display: 'Satoshi'/);
+    expect(css).toMatch(/--font-sans: 'Satoshi'/);
+    expect(css).toMatch(/--font-mono: ui-monospace/);
   });
 
-  it('serves all three faces from this origin', () => {
-    for (const file of ['fraunces-latin', 'karla-latin', 'jetbrains-mono-latin']) {
-      expect(css, `missing @font-face source ${file}`).toContain(`fonts/${file}.woff2`);
-    }
+  it('serves the face from this origin', () => {
+    expect(css).toContain('fonts/satoshi-variable.woff2');
   });
 
   it('does not fall back to the previous faces', () => {
-    for (const retired of ['Space Grotesk', 'DM Sans', 'Geist']) {
+    for (const retired of ['Space Grotesk', 'DM Sans', 'Geist', 'Fraunces', 'Karla', 'JetBrains']) {
       expect(css, `${retired} is still referenced`).not.toMatch(new RegExp(retired));
     }
   });
@@ -199,8 +212,7 @@ describe('the shipped page', () => {
     expect(html).toMatch(/<html[^>]*data-theme="noc"/);
   });
 
-  it('preloads the two reading-critical faces', () => {
-    expect(html).toContain('fraunces-latin.woff2');
-    expect(html).toContain('karla-latin.woff2');
+  it('preloads the typeface', () => {
+    expect(html).toContain('satoshi-variable.woff2');
   });
 });

@@ -1,9 +1,9 @@
 /* ==========================================================================
    Scribe — token system
 
-   A printed book, lit from the side: warm ink on cream paper, one vermilion
-   pen, Fraunces for the voice and Karla for the reading. Flat surfaces,
-   hairline rules, no gradients and no glass.
+   A printed book, lit from the side: warm ink on cream paper, one accent
+   pen, Satoshi for everything. Flat surfaces, hairline rules, no gradients
+   and no glass.
 
    Layer 1  literal   --rp-* raw values (one place, per theme)
    Layer 2  semantic  role names that components actually read
@@ -16,62 +16,16 @@
 @import 'tailwindcss';
 
 /* --------------------------------------------------------------------------
-   Fonts are served from this origin. Self-hosting keeps the first render
-   off a third-party connection — nothing about the visitor reaches Google —
-   and removes the render-blocking stylesheet request.
+   One typeface, served from this origin: Satoshi (variable, 300–900, ITF
+   Free Font License — see assets/fonts/Satoshi-FFL.txt). Nothing about the
+   visitor reaches a font CDN.
    -------------------------------------------------------------------------- */
 @font-face {
-  font-family: 'Fraunces';
+  font-family: 'Satoshi';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 300 900;
   font-display: swap;
-  src: url('./assets/fonts/fraunces-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Fraunces';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('./assets/fonts/fraunces-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CF, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Karla';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('./assets/fonts/karla-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Karla';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('./assets/fonts/karla-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CF, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('./assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('./assets/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CF, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url('./assets/fonts/satoshi-variable.woff2') format('woff2');
 }
 
 /* --------------------------------------------------------------------------
@@ -126,10 +80,10 @@
   --color-rp-subject-9: var(--rp-subject-9);
   --color-rp-subject-10: var(--rp-subject-10);
 
-  /* type families — Fraunces speaks, Karla reads, JetBrains Mono counts */
-  --font-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-sans: 'Karla', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* type families — one face for voice and reading; the system mono counts */
+  --font-display: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* type scale — role names, fluid where it matters. The display face is
      set tight and low-contrast in size; the reading face is calm at 15px. */
@@ -330,6 +284,38 @@
   --rp-line-strong: rgb(245 240 230 / 0.72);
   --rp-subtle: #efe9dd;
   --rp-muted: #d8d0c1;
+}
+
+/* The student's accent colour. Same roles as vermilion, contrast-checked
+   in tokens.test.js for both themes. */
+:root[data-accent='blue'] {
+  --rp-accent: #1f4f8a; --rp-accent-hover: #173c6b;
+  --rp-mark: #2a5d9e; --rp-mark-hover: #1f4f8a; --rp-rule: #2a5d9e;
+}
+:root[data-accent='green'] {
+  --rp-accent: #1d6145; --rp-accent-hover: #164d36;
+  --rp-mark: #22694c; --rp-mark-hover: #1d6145; --rp-rule: #22694c;
+}
+:root[data-accent='violet'] {
+  --rp-accent: #5b3a91; --rp-accent-hover: #472c73;
+  --rp-mark: #6a44a6; --rp-mark-hover: #5b3a91; --rp-rule: #6a44a6;
+}
+:root[data-theme='noc'][data-accent='blue'] {
+  --rp-accent: #8fbcf0; --rp-accent-hover: #b0d0f5;
+  --rp-mark: #6ea5e6; --rp-mark-hover: #86b4ec; --rp-rule: #6ea5e6;
+}
+:root[data-theme='noc'][data-accent='green'] {
+  --rp-accent: #7fd6ad; --rp-accent-hover: #a2e3c4;
+  --rp-mark: #4fbf8c; --rp-mark-hover: #6bcb9e; --rp-rule: #4fbf8c;
+}
+:root[data-theme='noc'][data-accent='violet'] {
+  --rp-accent: #c3a6f0; --rp-accent-hover: #d5c0f5;
+  --rp-mark: #a985e6; --rp-mark-hover: #b99bec; --rp-rule: #a985e6;
+}
+
+/* Larger text scales the whole interface, because every size is in rem. */
+:root[data-text='large'] {
+  font-size: 112.5%;
 }
 
 /* --------------------------------------------------------------------------
@@ -829,6 +815,16 @@ button:disabled {
   color: var(--rp-muted);
 }
 
+/* Browser autofill paints its own pale fill; keep the field in the theme. */
+.field:-webkit-autofill,
+.field:-webkit-autofill:hover,
+.field:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--rp-text);
+  caret-color: var(--rp-text);
+  box-shadow: 0 0 0 100px var(--rp-sunken) inset;
+  transition: background-color 9999s;
+}
+
 .field:focus {
   border-color: var(--rp-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--rp-accent) 18%, transparent);
@@ -837,12 +833,9 @@ button:disabled {
 .field-label {
   display: block;
   margin-bottom: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--rp-muted);
+  color: var(--rp-subtle);
 }
 
 /* Selects share the field geometry and keep the platform picker. */
@@ -1008,7 +1001,7 @@ select.field {
    Tailwind's `text-*` utilities carry size, leading, tracking and weight, but
    never the family. A display heading that came out in the reading face was
    the first bug this system produced, so the display role sizes are bound to
-   Fraunces here. This block sits in the utility layer, after Tailwind's own
+   the display face here. This block sits in the utility layer, after Tailwind's own
    output, so a page cannot lose it to source order.
    -------------------------------------------------------------------------- */
 @layer utilities {
@@ -1027,3 +1020,9 @@ select.field {
     text-wrap: pretty;
   }
 }
+
+/* The swatch in the accent picker shows each colour in the current theme. */
+[data-accent-swatch='vermilion'] .accent-dot { background: #e2452b; }
+[data-accent-swatch='blue'] .accent-dot { background: #4a86cc; }
+[data-accent-swatch='green'] .accent-dot { background: #3a9e72; }
+[data-accent-swatch='violet'] .accent-dot { background: #8a63c9; }

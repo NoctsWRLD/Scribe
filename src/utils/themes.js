@@ -22,3 +22,16 @@ export function normalizeThemeId(value) {
   if (value && LEGACY_THEMES[value]) return LEGACY_THEMES[value];
   return null;
 }
+
+/** The one action colour. Vermilion is the house pen; the others are for taste. */
+export const ACCENTS = [
+  { id: 'vermilion', name: 'Rdeča' },
+  { id: 'blue', name: 'Modra' },
+  { id: 'green', name: 'Zelena' },
+  { id: 'violet', name: 'Vijolična' },
+];
+
+export const TEXT_SIZES = [
+  { id: 'normal', name: 'Običajna' },
+  { id: 'large', name: 'Večja' },
+];

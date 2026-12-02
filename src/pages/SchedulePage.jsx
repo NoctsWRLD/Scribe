@@ -3,6 +3,7 @@ import { useSubjects, useTasks } from '../hooks/useFirestore';
 import { useExams, useScheduleEvents } from '../hooks/useStudy';
 import TaskModal from '../components/TaskModal';
 import Modal from '../components/Modal';
+import Timetable from '../components/Timetable';
 import { getSubjectColor } from '../utils/colors';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from '../components/icons';
 import { getWeekStart } from '../utils/rail';
@@ -201,6 +202,8 @@ export default function SchedulePage() {
           })}
         </ol>
       </section>
+
+      <Timetable subjects={subjects} />
 
       <TaskModal
         isOpen={Boolean(editTask)}

@@ -1,0 +1,16 @@
+{
+  "name": "Scribe — šolski dnevnik",
+  "short_name": "Scribe",
+  "description": "Predmeti, naloge, preverjanja, urnik, kartice in zapiski na enem mestu.",
+  "lang": "sl",
+  "start_url": "./dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14120f",
+  "theme_color": "#14120f",
+  "icons": [
+    { "src": "scribe-icon.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "scribe-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "scribe-logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

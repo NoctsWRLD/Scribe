@@ -134,7 +134,7 @@ export default function LandingPage() {
             <ul className="mt-2 flex gap-[3px]" aria-hidden="true">
               {SAMPLE_WEEK.map((_, index) => (
                 <li key={index} className="flex-1 text-small text-rp-muted">
-                  <span className="sm:hidden">{formatDate(addDaysToDateKey(weekStart, index), { weekday: 'narrow' }, localeTag)}</span>
+                  <span className="sm:hidden">{formatDate(addDaysToDateKey(weekStart, index), { weekday: 'short' }, localeTag)}</span>
                   <span className="hidden sm:inline">{formatDate(addDaysToDateKey(weekStart, index), { weekday: 'long' }, localeTag)}</span>
                 </li>
               ))}

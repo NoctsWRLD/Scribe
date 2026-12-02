@@ -29,14 +29,14 @@ function upsertLink(rel, href) {
  * Twitter card. Every page gets its own — a shared default would be the same
  * description on every URL.
  */
-export function useSeo({ title, description = SITE_DESCRIPTION, path = '/', type = 'website' } = {}) {
+export function useSeo({ title, description = SITE_DESCRIPTION, path = '/', type = 'website', noindex = false } = {}) {
   useEffect(() => {
     const fullTitle = title === SITE_NAME ? title : `${title} — ${SITE_NAME}`;
     const canonical = absoluteUrl(path);
 
     document.title = fullTitle;
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
-    upsertMeta('meta[name="robots"]', { name: 'robots', content: 'index, follow' });
+    upsertMeta('meta[name="robots"]', { name: 'robots', content: noindex ? 'noindex' : 'index, follow' });
     upsertLink('canonical', canonical);
 
     upsertMeta('meta[property="og:title"]', { property: 'og:title', content: fullTitle });
@@ -54,7 +54,7 @@ export function useSeo({ title, description = SITE_DESCRIPTION, path = '/', type
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: fullTitle });
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description });
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: OG_IMAGE });
-  }, [title, description, path, type]);
+  }, [title, description, path, type, noindex]);
 }
 
 /**

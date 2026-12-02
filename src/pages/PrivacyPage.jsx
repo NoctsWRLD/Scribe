@@ -1,6 +1,9 @@
 import LegalProse from '../components/LegalProse';
+import OperatorDetails from '../components/OperatorDetails';
 import SiteShell from '../components/SiteShell';
 import { useSeo } from '../hooks/useSeo';
+
+const link = 'text-rp-accent hover:underline';
 
 export default function PrivacyPage() {
   useSeo({
@@ -14,83 +17,104 @@ export default function PrivacyPage() {
       <LegalProse
         title="Pravilnik o zasebnosti"
         intro="Ta pravilnik pojasnjuje, katere podatke Scribe zbira, zakaj jih zbira in kakšne pravice imaš do njih."
-        updated="22. oktober 2026"
-        note="TODO(vsebina): Manjkajo podatki o operaterju, kontaktni e-pošti in regiji hrambe podatkov. Besedilo je pripravljeno, a še ni pravno pregledano."
+        updated="2. december 2026"
       >
-        <h2>Katere podatke zbiram</h2>
+        <h2>Upravljavec</h2>
+        <OperatorDetails />
+
+        <h2>Katere podatke zbiramo</h2>
         <p>
-          Ob registraciji Scribe od tebe prebere e-poštni naslov, geslo in ime, ki ju
-          vpišeš. V svoj profil lahko dodaš tudi šolo. Ko začneš uporabljati aplikacijo,
-          shranjuješ predmete, naloge, preverjanja, kartice, zapise fokus sej in nastavitve
-          videza.
+          Ob registraciji Scribe od tebe prebere e-poštni naslov, geslo in ime, ki jih
+          vpišeš, ter tvoj odgovor, ali si star 15 let ali več. Če se prijaviš z Googlom,
+          od Googla dobimo ime in e-poštni naslov. V profil lahko dodaš šolo in sliko.
+          Ko začneš uporabljati aplikacijo, shranjuješ predmete, naloge, preverjanja,
+          kartice, urnik, zapiske, zapise fokus sej in nastavitve videza.
         </p>
         <p>
           Vsak račun dobi tudi svojo <strong>prijateljsko kodo</strong> — šest znakov, s
           katerimi te sošolci najdejo. Kode drugih uporabnikov Scribe ne izpiše; vidiš
-          le svojo. Ime in začetna črka tistih, ki iščeš sošolca, sta vidna drugim
-          prijavljenim uporabnikom, in sicer samo takrat, ko iščeš po imenu.
+          le svojo. Tvoje ime in slika sta vidna drugim prijavljenim uporabnikom, ko te
+          iščejo ali ko pišeš v klepetu.
         </p>
         <p>
-          Gesla se nikoli ne shranjujejo v oblaku v čitljivi obliki — za njih skrbi ponudnik
-          prijave.
+          Gesla se nikoli ne shranjujejo v čitljivi obliki — zanje skrbi ponudnik prijave.
         </p>
 
-        <h2>Zakaj jih zbiram</h2>
+        <h2>Datoteke in AI</h2>
         <p>
-          E-poštni naslov in geslo sta potrebna za prijavo. Ime, šola, predmeti in naloge so
-          tvoji učni podatki — brez njih aplikacija ne bi znala prikazati tvojega pregleda.
-          Zapisi fokus sej omogočajo, da vidiš, koliko časa si res učil.
+          Ko naložiš PDF ali Wordovo datoteko, jo Scribe prebere v tvojem brskalniku.
+          Datoteka se nikamor ne pošlje. Zapiske in odgovore asistenta naredi majhen jezikovni
+          model, ki teče na tvoji napravi; besedilo, ki ga vpišeš, ostane v brskalniku.
+          Shranijo se le zapiski, ki jih sam shraniš. Model se ob prvi uporabi prenese s
+          strani Hugging Face (huggingface.co), ki pri tem vidi tvoj IP-naslov.
+        </p>
+        <p>
+          Pogovor z asistentom se ne shranjuje in izgine, ko zapreš zavihek. AI se lahko
+          zmoti: zapiske preveri z učbenikom ali učiteljem.
+        </p>
+
+        <h2>Zakaj jih zbiramo in na kateri podlagi</h2>
+        <p>
+          E-poštni naslov in geslo sta potrebna za prijavo. Ime, šola, predmeti, naloge in
+          zapiski so tvoji učni podatki — brez njih aplikacija ne bi znala prikazati tvojega
+          pregleda. Podatke obdelujemo, ker so potrebni za storitev, ki jo uporabljaš
+          (6. člen GDPR, točka b), oziroma na podlagi tvoje privolitve (točka a).
+        </p>
+
+        <h2>Otroci, mlajši od 15 let</h2>
+        <p>
+          Po slovenskem Zakonu o varstvu osebnih podatkov (ZVOP-2) lahko otrok sam privoli v
+          uporabo spletne storitve, ko dopolni 15 let. Če si mlajši, mora z registracijo
+          soglašati tvoj starš ali skrbnik. Ob registraciji to potrdiš; starš ali skrbnik lahko
+          kadar koli zahteva izbris računa na naslovu upravljavca.
         </p>
 
         <h2>Kdo obdeluje tvoje podatke</h2>
         <p>
-          Podatke obdeluje Google Firebase (Firebase Authentication in Cloud Firestore),
-          ponudnik storitve v oblaku, ki ga uporablja ta aplikacija. Več o ponudniku:
-          <a href="https://firebase.google.com/privacy" target="_blank" rel="noreferrer" className="text-rp-accent hover:underline">
-            firebase.google.com/privacy
+          Podatke hrani Google Firebase (Firebase Authentication in Cloud Firestore), ponudnik
+          storitve v oblaku, ki ga uporablja ta aplikacija. Več o ponudniku:{' '}
+          <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noreferrer" className={link}>
+            firebase.google.com/support/privacy
           </a>.
         </p>
 
-        <h2>Komu podatkov ne posredujem</h2>
+        <h2>Komu podatkov ne posredujemo</h2>
         <ul>
           <li>Scribe tvojih podatkov ne prodaja in jih ne deli z oglaševalci.</li>
-          <li>Podatke ne pošiljamo tretjim osebam za namen trženja ali profiliranja.</li>
-          <li>Uporabniške podatke v klepetu vidijo le udeleženci istega kanala ali pogovora.</li>
+          <li>Podatkov ne pošiljamo tretjim osebam za namen trženja ali profiliranja.</li>
+          <li>Sporočila v klepetu vidijo le udeleženci istega kanala ali pogovora.</li>
         </ul>
 
-        <h2>Analytics in piškotki</h2>
+        <h2>Piškotki, sledenje in obvestila</h2>
         <p>
-          Scribe ne uporablja analitičnih orodij tretjih oseb in ne postavlja tržnih
-          piškotkov. Prijava uporablja piškotke, ki jih postavi Firebase Authentication —
-          brez njih se računa ne more vzdrževati.
+          Scribe ne uporablja analitičnih orodij tretjih oseb in ne postavlja tržnih piškotkov,
+          zato posebnega soglasja za piškotke ne zahtevamo. Prijava uporablja shrambo
+          brskalnika, ki jo postavi Firebase Authentication — brez nje se prijava ne more
+          ohraniti. Opomnike pred roki in testi pokaže tvoj brskalnik, le če to dovoliš.
         </p>
 
         <h2>Hramba in brisanje</h2>
         <p>
           Podatki ostanejo v tvojem računu, dokler jih ne izbrišeš. Predmete, naloge,
-          preverjanja in kartice izbrišeš v aplikaciji. Svoj račun odpraviš v Nastavitvah v
-          razdelku »Nevarno območje«: Scribe tedaj izbriše tvoje predmete, naloge,
-          preverjanja, kartice, zapise fokusa, zahteve za prijateljstvo in tvoja sporočila
-          v klepetu ter odjavi tvoj račun. Tega ni mogoče razveljaviti.
+          preverjanja, kartice in zapiske izbrišeš v aplikaciji. Svoj račun izbrišeš v
+          Nastavitvah pod »Izbriši račun«: Scribe tedaj izbriše tvoje predmete, naloge,
+          preverjanja, kartice, urnik, zapiske, zapise fokusa, zahteve za prijateljstvo in tvoja
+          sporočila v klepetu ter odstrani tvoj račun. Tega ni mogoče razveljaviti.
         </p>
 
         <h2>Tvoje pravice</h2>
         <p>
-          Imaš pravico do dostopa do svojih podatkov, do njihove poprave in do brisanja.
-          Vse podatke lahko tudi izvoziš v obliki JSON — v Nastavitvah je gumb »Izvozi
-          podatke«. Uvoziš jih lahko nazaj z gumbom »Uvozi podatke«.
+          Imaš pravico do dostopa do svojih podatkov, do popravka in izbrisa, do
+          omejitve obdelave in do prenosljivosti. Podatke lahko izvoziš v obliki JSON z gumbom
+          »Izvozi podatke« v Nastavitvah. Če meniš, da tvoje podatke obdelujemo nezakonito, se
+          lahko pritožiš pri Informacijskem pooblaščencu (
+          <a href="https://www.ip-rs.si" target="_blank" rel="noreferrer" className={link}>ip-rs.si</a>).
         </p>
 
-        <h2>Piškotki in sledenje</h2>
+        <h2>Spremembe</h2>
         <p>
-          Ker aplikacija ne uporablja analitike in ne trženih piškotkov, posebnega soglasja
-          za piškotke ne zahtevamo. Obvestilo o spremembi te politike bomo objavili na tej
-          strani.
-        </p>
-
-        <h2>Kontakt</h2>
-        <p>
-          TODO(vsebina): Kontaktna e-pošta za vprašanja o zasebnosti še ni določena.
+          O spremembi tega pravilnika te obvestimo na tej strani in ob naslednji prijavi, ko
+          spremembo potrdiš.
         </p>
       </LegalProse>
     </SiteShell>

@@ -9,6 +9,8 @@ export const STUDY_LINKS = [
   { to: '/exams', label: 'Preverjanja', icon: 'exam' },
   { to: '/flashcards', label: 'Kartice', icon: 'card' },
   { to: '/schedule', label: 'Urnik', icon: 'calendar' },
+  { to: '/notes', label: 'Zapiski', icon: 'note' },
+  { to: '/assistant', label: 'Asistent', icon: 'spark' },
 ];
 
 export const COMMUNITY_LINKS = [

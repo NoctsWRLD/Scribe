@@ -126,3 +126,29 @@ export function useFocusSessions() {
   }
   return { sessions, loading, error, logSession };
 }
+
+/* Zapiski: { title, subjectId, content, source, uid, createdAt } */
+export function useNotes() {
+  const { currentUser } = useAuth();
+  const { items: raw, loading, error } = useUserCollection('notes');
+  const notes = useMemo(
+    () => [...raw].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
+    [raw],
+  );
+
+  async function addNote(data) {
+    try {
+      const created = await addDoc(collection(db, 'notes'), { ...data, uid: currentUser.uid, createdAt: serverTimestamp() });
+      return created.id;
+    } catch (err) { reportWriteError('Adding note', err); return null; }
+  }
+  async function updateNote(id, data) {
+    try { await updateDoc(doc(db, 'notes', id), data); }
+    catch (err) { reportWriteError('Updating note', err); }
+  }
+  async function deleteNote(id) {
+    try { await deleteDoc(doc(db, 'notes', id)); }
+    catch (err) { reportWriteError('Deleting note', err); }
+  }
+  return { notes, loading, error, addNote, updateNote, deleteNote };
+}

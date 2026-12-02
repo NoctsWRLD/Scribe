@@ -63,13 +63,14 @@ export async function ensurePublicProfile(uid, displayName) {
   }
 }
 
-export async function createUserProfile(uid, { displayName, email }) {
+export async function createUserProfile(uid, { displayName, email, consent }) {
   await setDoc(doc(db, 'users', uid), {
     displayName,
     email,
     school: '',
     photoURL: '',
     createdAt: serverTimestamp(),
+    ...(consent ? { consent: { ...consent, acceptedAt: serverTimestamp() } } : {}),
   });
   await setDoc(doc(db, 'publicProfiles', uid), {
     displayName,
@@ -102,4 +103,20 @@ export function watchUserProfile(uid, onData) {
 export async function updatePreferences(uid, preferences) {
   const { normalizePreferences } = await import('../utils/preferences');
   await updateDoc(doc(db, 'users', uid), { preferences: normalizePreferences(preferences) });
+}
+
+/** Set or clear the profile picture on both the private and the public profile. */
+export async function updateProfilePhoto(uid, photoURL) {
+  await updateDoc(doc(db, 'users', uid), { photoURL });
+  await setDoc(doc(db, 'publicProfiles', uid), { photoURL }, { merge: true });
+}
+
+/** Save the weekly timetable on the user's own document. */
+export async function updateTimetable(uid, timetable) {
+  await updateDoc(doc(db, 'users', uid), { timetable });
+}
+
+/** Record that the terms were accepted, and how the age check was answered. */
+export async function saveConsent(uid, consent) {
+  await setDoc(doc(db, 'users', uid), { consent: { ...consent, acceptedAt: serverTimestamp() } }, { merge: true });
 }

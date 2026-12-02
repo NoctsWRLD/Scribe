@@ -31,3 +31,20 @@ export const PUBLIC_ROUTES = [
   { path: '/login', priority: '0.5' },
   { path: '/register', priority: '0.7' },
 ];
+
+/**
+ * The operator (data controller) named on the Impressum and the privacy
+ * policy. Fill these in before the site is promoted: GDPR Articles 13–14
+ * require a name and a contact address. Empty fields are left out of the
+ * pages rather than shown as placeholders.
+ */
+export const OPERATOR = {
+  /** Full name, or the company's registered name. */
+  name: '',
+  /** Postal address. */
+  address: '',
+  /** Contact e-mail for questions and privacy requests. */
+  email: '',
+  /** Tax number, only for a company or a registered sole trader. */
+  taxNumber: '',
+};

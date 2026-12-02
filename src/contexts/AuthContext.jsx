@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { app, isFirebaseConfigured } from '../firebase';
+import { app, ensureAppCheck, isFirebaseConfigured } from '../firebase';
 
 /**
  * The authentication SDK is loaded on demand.
@@ -14,6 +14,8 @@ async function getAuthInstance() {
   if (!isFirebaseConfigured) return null;
   if (!authPromise) {
     authPromise = (async () => {
+      // Before any auth or database request, so every request carries a token.
+      await ensureAppCheck();
       const { getAuth } = await import('firebase/auth');
       return app ? getAuth(app) : null;
     })();
@@ -34,7 +36,7 @@ export function AuthProvider({ children }) {
   const [sessionResolved, setSessionResolved] = useState(false);
   const authRef = useRef(null);
 
-  async function register(email, password, displayName) {
+  async function register(email, password, displayName, consent) {
     const auth = await getAuthInstance();
     const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
     const result = await createUserWithEmailAndPassword(auth, email, password);
@@ -42,13 +44,20 @@ export function AuthProvider({ children }) {
     try {
       const { createUserProfile } = await import('../services/profileService');
       // `result` is a UserCredential; the uid lives on its user.
-      await createUserProfile(result.user.uid, { displayName, email });
+      await createUserProfile(result.user.uid, { displayName, email, consent });
     } catch (error) {
       // The account exists even when the profile write fails; the profile is
       // created the next time the account is opened.
       console.error('Ustvarjanje profila ni uspelo:', error);
     }
     return result;
+  }
+
+  /** Google sign-in. A new account still passes the consent screen before the app. */
+  async function loginWithGoogle() {
+    const auth = await getAuthInstance();
+    const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
+    return signInWithPopup(auth, new GoogleAuthProvider());
   }
 
   async function login(email, password) {
@@ -95,6 +104,21 @@ export function AuthProvider({ children }) {
     const auth = authRef.current || (await getAuthInstance());
     const { updatePreferences: save } = await import('../services/profileService');
     await save(auth.currentUser.uid, preferences);
+  }
+
+  async function updatePhoto(photoURL) {
+    const { updateProfilePhoto } = await import('../services/profileService');
+    await updateProfilePhoto(currentUser.uid, photoURL);
+  }
+
+  async function saveTimetable(timetable) {
+    const { updateTimetable } = await import('../services/profileService');
+    await updateTimetable(currentUser.uid, timetable);
+  }
+
+  async function acceptConsent(consent) {
+    const { saveConsent } = await import('../services/profileService');
+    await saveConsent(currentUser.uid, consent);
   }
 
   /** Change the e-mail address of the account. */
@@ -202,7 +226,11 @@ export function AuthProvider({ children }) {
     sessionResolved,
     register,
     login,
+    loginWithGoogle,
     resetPassword,
+    updatePhoto,
+    saveTimetable,
+    acceptConsent,
     logout,
     updateUserProfile,
     updatePreferences,

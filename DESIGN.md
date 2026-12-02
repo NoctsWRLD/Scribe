@@ -1,9 +1,9 @@
 # Scribe — design system
 
 Scribe looks like a **scribe's book under a reading lamp**: warm paper, warm
-ink, and exactly one vermilion pen. The type does the talking — Fraunces at
-display sizes, Geist for everything you read — and the structure is a set of
-hairlines and generous margins, not a set of boxes.
+ink, and exactly one pen colour (vermilion by default). The type does the
+talking — one face, Satoshi — and the structure is a set of hairlines and
+generous margins, not a set of boxes.
 
 This document is the contract. `src/design-system/tokens.test.js` enforces the
 parts a machine can check (contrast ratios, theme completeness, font roles, no
@@ -59,6 +59,9 @@ Two action tokens, because one value cannot do both jobs:
 Rules:
 
 - **One accent hue.** Vermilion in those two tokens is the only action colour.
+  A student may swap it for blue, green or violet in Settings
+  (`data-accent` on `<html>`); each swap is still one hue, contrast-checked in
+  both themes by `tokens.test.js`.
 - **No cards.** A group is a hairline and space, never a box with a fill, four
   borders and a radius.
 - **Never a gradient.** Not for the hero, a button, a chart or the logo. The
@@ -70,24 +73,17 @@ Rules:
 
 ## 3. Type
 
-All three faces are self-hosted from `src/assets/fonts/`; the app makes no
-third-party font request.
+One face, self-hosted from `src/assets/fonts/` (no third-party font request):
 
-- **Fraunces** (`--font-display`) — headlines, page titles, the wordmark.
-  Variable, optical sizing on. Tight tracking at display sizes and a
-  line-height of 1.02–1.06.
-- **Karla** (`--font-sans`) — body copy, labels, controls, navigation. A
-  grotesk with a warm, slightly irregular skeleton: it belongs to the same
-  humanist family as Fraunces, and it is not the neutral system-UI face the
-  category defaults to.
-- **JetBrains Mono** (`--font-mono`) — dates, times, counts, codes, eyebrows.
-  Data is read in columns, so numerals are tabular.
+- **Satoshi** (`--font-display` and `--font-sans`) — headlines, body, labels,
+  controls. Variable 300–900, ITF Free Font License. Headlines are tight
+  (tracking −0.02em, line-height 1.02–1.06); body is 15px at 1.6.
+- **System mono** (`--font-mono`, `ui-monospace`) — only dates, times, counts
+  and codes, with tabular numerals.
 
-**Why not Inter / Geist.** Both are the reflex pairing for a modern product
-UI, and neither says anything about a school book. Karla and JetBrains Mono
-are chosen so the reading face carries some of the book's warmth and the data
-reads like a ledger rather than a dashboard. `tokens.test.js` fails the build
-if a retired face reappears in `index.css`.
+Field labels are sentence case in the sans face; the small uppercase mono
+style is kept only for the `.eyebrow`. `tokens.test.js` fails the build if a
+retired face (Fraunces, Karla, JetBrains Mono, Geist…) reappears.
 
 **Scale** (`--text-*` in `src/index.css`): `display` 44–84px, `hero` 36–60px,
 `page` 32–48px, `title` 22px, `subtitle` 17px, `body` 15px, `small` 13px,
@@ -188,8 +184,11 @@ The UI ships in **Slovenian (default), English, German, Italian and Croatian**.
 - The i18n layer is in `src/i18n/`. A message key **is its Slovenian source
   string**, so an untranslated screen degrades to Slovenian instead of showing
   a raw key.
-- The language is chosen once, in Settings. A visitor gets the browser
-  language; the public settings popover is the only switch outside the app.
+- The language is chosen once, in Settings. A first visit is always in
+  Slovenian, whatever the browser language; the public settings popover is
+  the only switch outside the app.
+- The browser's own form messages ("Please fill in this field") are replaced
+  with translated ones by one listener in `src/i18n/index.jsx`.
 - Dates and numbers go through `Intl` with the active locale; Slovenian
   timestamps stay in `Europe/Ljubljana` because that is the school day the app
   is built around.

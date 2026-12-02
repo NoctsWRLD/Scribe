@@ -6,13 +6,16 @@ Scribe je sodobna spletna aplikacija, zasnovana za pomoč učencem in študentom
 
 ## 🚀 Glavne funkcionalnosti
 
-*   **Avtentikacija**: Varna prijava in registracija uporabnikov z uporabo storitve Firebase Authentication.
+*   **Avtentikacija**: Prijava z e-pošto ali Googlom (Firebase Authentication), pravila za geslo, potrditev starosti in pravilnika (pod 15 let s soglasjem starša).
+*   **Zapiski iz datotek**: Naloži PDF ali Word (.docx); AI iz besedila naredi učne zapiske. Datoteka ostane v brskalniku.
+*   **Asistent**: Brezplačen klepetalnik z majhnim modelom (Gemma 3 1B, Qwen 3 0.6B/1.7B), ki teče na napravi prek WebLLM in WebGPU.
 *   **Nadzorna plošča (Dashboard)**: Hiter in celovit pregled trenutnih aktivnosti, prihajajočih obveznosti ter statistike učenja.
 *   **Upravljanje predmetov (Subjects)**: Dodajanje in urejanje učnih predmetov za lažjo organizacijo gradiv in posameznih nalog.
 *   **Naloge in zadolžitve (Tasks)**: Iskanje, filtriranje po predmetih, pregled rokov in napredka. Vsaka nova naloga je povezana s predmetom.
 *   **Učni pregled**: Sledenje napredku po predmetih, rokih in opravljenih nalogah ter Pomodoro časovnik in učni namigi.
-*   **Nastavitve**: Deset barvnih tem (šest temnih), možnosti dostopnosti, pregled napredka in izvoz profilnih podatkov, predmetov ter nalog.
-*   **Urnik (Schedule)**: Planiranje učenja in enostaven pregled celotnega šolskega urnika.
+*   **Nastavitve**: Svetla in temna tema, barva poudarka, velikost besedila, profilna slika, opomniki, dostopnost ter izvoz podatkov.
+*   **Urnik (Schedule)**: Teden z nalogami, testi in dogodki ter šolski urnik po urah, ki ga uredi vsak sam.
+*   **Namestljiva aplikacija (PWA)**: Scribe se namesti na telefon in pokaže opomnike pred roki in testi.
 *   **Klepet (Chat)**: Vgrajen sistem za pošiljanje sporočil med prijatelji v realnem času.
 *   **Prijatelji (Friends)**: Dodajanje in upravljanje seznama prijateljev in sošolcev za lažje skupinsko učenje ter komunikacijo.
 *   **Uporabniški profil (Profile)**: Urejanje osebnih nastavitev profila in personalizacija izkušnje prek animiranega menija računa.

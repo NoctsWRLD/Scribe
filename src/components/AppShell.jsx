@@ -5,11 +5,13 @@ import { getPageTitle } from '../utils/pageTitles';
 import { useI18n } from '../i18n';
 import SideNav from './SideNav';
 import TopBar from './TopBar';
+import { useReminders } from '../hooks/useReminders';
 
 export default function AppShell({ children }) {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { t } = useI18n();
+  useReminders();
   const isChat = location.pathname === '/chat';
 
   useSeo({ title: t(getPageTitle(location.pathname)), path: location.pathname });

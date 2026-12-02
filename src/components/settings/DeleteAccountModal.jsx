@@ -24,6 +24,7 @@ export default function DeleteAccountModal({ isOpen, onClose, onConfirm, display
     setBusy(false);
   }, [isOpen]);
 
+  const hasPassword = currentUser?.providerData?.some((provider) => provider.providerId === 'password');
   const nameMatches = typedName.trim().toLowerCase() === (displayName || '').trim().toLowerCase();
 
   async function handleSubmit(event) {
@@ -55,7 +56,7 @@ export default function DeleteAccountModal({ isOpen, onClose, onConfirm, display
           <input id="delete-name" value={typedName} onChange={(event) => setTypedName(event.target.value)} className="field" autoComplete="off" />
         </div>
 
-        <div className="mt-4">
+        {hasPassword && <div className="mt-4">
           <label className="field-label" htmlFor="delete-password">{t('Geslo')}</label>
           <input
             id="delete-password"
@@ -65,13 +66,13 @@ export default function DeleteAccountModal({ isOpen, onClose, onConfirm, display
             autoComplete="current-password"
             className="field"
           />
-        </div>
+        </div>}
 
         {error && <p className="mt-3 text-small text-rp-danger" role="alert">{error}</p>}
 
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn">{t('Prekliči')}</button>
-          <button type="submit" disabled={busy || !nameMatches || !password} className="btn btn-danger">
+          <button type="submit" disabled={busy || !nameMatches || (hasPassword && !password)} className="btn btn-danger">
             {busy ? t('Brišem…') : t('Izbriši račun')}
           </button>
         </div>

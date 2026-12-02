@@ -20,8 +20,10 @@ import {
 } from 'firebase/firestore';
 import {
   EmailAuthProvider,
+  GoogleAuthProvider,
   deleteUser,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   updatePassword,
   verifyBeforeUpdateEmail,
 } from 'firebase/auth';
@@ -29,7 +31,7 @@ import { db } from '../firebaseDb';
 import { validatePassword } from '../utils/password';
 
 /** Collections that belong to one account and are deleted with it. */
-const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions'];
+const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes'];
 
 /** Confirm the current password before a sensitive change. */
 export async function reauthenticate(user, password) {
@@ -59,7 +61,7 @@ export async function changeAccountPassword(user, password, newPassword) {
  * Collect the account's data. The caller decides what to do with the result;
  * nothing leaves the device here.
  */
-export function collectAccountData({ account, subjects, tasks, exams, cards, sessions }) {
+export function collectAccountData({ account, subjects, tasks, exams, cards, sessions, notes = [] }) {
   return {
     format: 'scribe-export',
     version: 1,
@@ -81,6 +83,7 @@ export function collectAccountData({ account, subjects, tasks, exams, cards, ses
     exams: exams.map(({ id, title, subjectId, date }) => ({ id, title, subjectId, date })),
     flashcards: cards.map(({ id, subjectId, front, back, known }) => ({ id, subjectId, front, back, known })),
     focusSessions: sessions.map(({ id, minutes, mode, day }) => ({ id, minutes, mode, day })),
+    notes: notes.map(({ id, title, subjectId, content, source }) => ({ id, title, subjectId, content, source })),
   };
 }
 
@@ -258,6 +261,8 @@ export async function deleteAccount(user, password, chatIds = []) {
     throw error;
   }
   if (password) await reauthenticate(user, password);
+  // A Google-only account confirms itself in a Google window instead.
+  else await reauthenticateWithPopup(user, new GoogleAuthProvider());
   await deleteAccountData(user.uid, chatIds);
   await deleteUser(user);
 }

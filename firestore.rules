@@ -10,8 +10,37 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // https, or the small square JPEG/WebP that the app makes from a photo.
     function safeImageUrl(value) {
-      return value == '' || value.matches('https://.*');
+      return value is string && (
+        value == ''
+        || value.matches('https://.*')
+        || (value.size() <= 40000 && value.matches('^data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+$'))
+      );
+    }
+
+    // The weekly timetable: a few numbers and a map of "day-lesson" -> subject id.
+    function validTimetable(value) {
+      return value is map
+        && value.keys().hasOnly(['lessons', 'startTime', 'lessonMinutes', 'breakMinutes', 'days', 'cells'])
+        && value.lessons is int && value.lessons >= 1 && value.lessons <= 12
+        && value.startTime is string && value.startTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+        && value.lessonMinutes is int && value.lessonMinutes >= 20 && value.lessonMinutes <= 120
+        && value.breakMinutes is int && value.breakMinutes >= 0 && value.breakMinutes <= 60
+        && value.days in [5, 6, 7]
+        && value.cells is map && value.cells.size() <= 84;
+    }
+
+    // Terms accepted at sign-up. Under 15 a parent or guardian must agree too
+    // (ZVOP-2, Article 8 GDPR).
+    function validConsent(value) {
+      return value is map
+        && value.keys().hasOnly(['version', 'ageGroup', 'parentalConsent', 'acceptedAt'])
+        && value.version is string && value.version.size() <= 20
+        && value.ageGroup in ['15plus', 'under15']
+        && value.parentalConsent is bool
+        && (value.ageGroup == '15plus' || value.parentalConsent == true)
+        && value.acceptedAt == request.time;
     }
 
     // The current themes are 'noc' and 'dnevnik'. The two legacy ids stay
@@ -73,7 +102,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if owns(uid);
       allow create: if owns(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
         && request.resource.data.keys().hasAll(['displayName', 'email', 'school', 'photoURL', 'createdAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
@@ -89,10 +118,12 @@ service cloud.firestore {
           validFriendCode(request.resource.data.friendCode)
           && friendCodeIsFreeOrOwned(request.resource.data.friendCode)
         ))
-        && (!('preferences' in request.resource.data) || validPreferences(request.resource.data.preferences));
+        && (!('preferences' in request.resource.data) || validPreferences(request.resource.data.preferences))
+        && (!('timetable' in request.resource.data) || validTimetable(request.resource.data.timetable))
+        && (!('consent' in request.resource.data) || validConsent(request.resource.data.consent));
       allow update: if owns(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'school', 'theme', 'friendCode', 'preferences', 'locale'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'school', 'photoURL', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
         && request.resource.data.school is string
@@ -103,7 +134,10 @@ service cloud.firestore {
           validFriendCode(request.resource.data.friendCode)
           && friendCodeIsFreeOrOwned(request.resource.data.friendCode)
         ))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['preferences']) || validPreferences(request.resource.data.preferences));
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['preferences']) || validPreferences(request.resource.data.preferences))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || safeImageUrl(request.resource.data.photoURL))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['timetable']) || validTimetable(request.resource.data.timetable))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['consent']) || validConsent(request.resource.data.consent));
       allow delete: if owns(uid);
     }
 
@@ -304,6 +338,36 @@ service cloud.firestore {
         && request.resource.data.back.size() > 0
         && request.resource.data.back.size() <= 1000
         && request.resource.data.known is bool;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Study notes made from an uploaded file. The file itself never reaches
+    // the server; only the note text does.
+    function validNote(data) {
+      return data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.subjectId is string
+        && isOwnSubject(data.subjectId)
+        && data.content is string
+        && data.content.size() > 0
+        && data.content.size() <= 60000;
+    }
+
+    match /notes/{noteId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'subjectId', 'content', 'source', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['title', 'subjectId', 'content', 'source', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && validNote(request.resource.data)
+        && request.resource.data.source is string
+        && request.resource.data.source.size() <= 200
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subjectId', 'content'])
+        && validNote(request.resource.data);
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 

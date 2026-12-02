@@ -4,6 +4,7 @@ import { BaseRouter } from './components/BaseRouter.jsx';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppShell from './components/AppShell';
+import ConsentGate from './components/ConsentGate';
 import LandingPage from './pages/LandingPage';
 import PrivacyPage from './pages/PrivacyPage';
 import ImprintPage from './pages/ImprintPage';
@@ -27,6 +28,9 @@ const ChatPage = lazy(() => import('./pages/ChatPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const NotesPage = lazy(() => import('./pages/NotesPage'));
+const AssistantPage = lazy(() => import('./pages/AssistantPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageFallback() {
   return (
@@ -41,7 +45,9 @@ function PageFallback() {
 function Protected({ children }) {
   return (
     <ProtectedRoute>
-      <AppShell>{children}</AppShell>
+      <ConsentGate>
+        <AppShell>{children}</AppShell>
+      </ConsentGate>
     </ProtectedRoute>
   );
 }
@@ -80,8 +86,10 @@ export default function App() {
                 <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
                 <Route path="/settings" element={<Protected><SettingsPage /></Protected>} />
                 <Route path="/friends" element={<Protected><FriendsPage /></Protected>} />
+                <Route path="/notes" element={<Protected><NotesPage /></Protected>} />
+                <Route path="/assistant" element={<Protected><AssistantPage /></Protected>} />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </SettingsProvider>

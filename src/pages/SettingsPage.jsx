@@ -9,7 +9,10 @@ import SettingsSection from '../components/settings/SettingsSection';
 import DeleteAccountModal from '../components/settings/DeleteAccountModal';
 import LanguageSelect from '../components/LanguageSelect';
 import Select from '../components/Select';
-import { THEMES } from '../utils/themes';
+import { ACCENTS, TEXT_SIZES, THEMES } from '../utils/themes';
+import Avatar from '../components/Avatar';
+import { makeAvatar } from '../utils/avatar';
+import { useNotes } from '../hooks/useStudy';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import {
   DEFAULT_PREFERENCES,
@@ -20,7 +23,7 @@ import {
 } from '../utils/preferences';
 import { authErrorMessage } from '../utils/authErrors';
 import { schoolChatId, subjectChatId } from '../utils/chatChannels';
-import { MIN_PASSWORD_LENGTH } from '../utils/password';
+import { MIN_PASSWORD_LENGTH, validatePassword } from '../utils/password';
 import { useI18n } from '../i18n';
 
 function Toggle({ id, title, description, checked, onChange }) {
@@ -64,12 +67,14 @@ export default function SettingsPage() {
     currentUser,
     userProfile,
     updateUserProfile,
+    updatePhoto,
     updatePreferences,
     changeEmail,
     changePassword,
     deleteAccount,
   } = useAuth();
-  const { theme, setTheme, highContrast, setHighContrast, reduceMotion, setReduceMotion } = useSettings();
+  const { theme, setTheme, highContrast, setHighContrast, reduceMotion, setReduceMotion, accent, setAccent, textSize, setTextSize, reminders, setReminders } = useSettings();
+  const { notes } = useNotes();
   const { subjects } = useSubjects();
   const { tasks } = useTasks();
   const { exams } = useExams();
@@ -90,6 +95,11 @@ export default function SettingsPage() {
   const [newPassword, setNewPassword] = useState('');
   const [passwordCurrent, setPasswordCurrent] = useState('');
   const [passwordNote, setPasswordNote] = useState(null);
+
+  const [photoNote, setPhotoNote] = useState(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoInputRef = useRef(null);
+  const hasPassword = currentUser?.providerData?.some((provider) => provider.providerId === 'password');
 
   const [codeNote, setCodeNote] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -133,6 +143,45 @@ export default function SettingsPage() {
       console.error('Shranjevanje profila ni uspelo:', error);
       setProfileNote(bad(t('Profila ni bilo mogoče shraniti. Poskusi znova.')));
     }
+  }
+
+  async function handlePhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setPhotoNote(null);
+    setPhotoBusy(true);
+    try {
+      await updatePhoto(await makeAvatar(file));
+      setPhotoNote(good(t('Slika je shranjena.')));
+    } catch (error) {
+      console.error('Slike ni bilo mogoče shraniti:', error);
+      setPhotoNote(bad(error.message === 'not-image' ? t('Izberi sliko (JPG, PNG ali WebP).') : t('Slike ni bilo mogoče shraniti. Poskusi z manjšo sliko.')));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function handlePhotoRemove() {
+    setPhotoNote(null);
+    try {
+      await updatePhoto('');
+      setPhotoNote(good(t('Slika je odstranjena.')));
+    } catch (error) {
+      console.error('Slike ni bilo mogoče odstraniti:', error);
+      setPhotoNote(bad(t('Slike ni bilo mogoče odstraniti. Poskusi znova.')));
+    }
+  }
+
+  async function handleReminders(next) {
+    if (!next) { setReminders(false); return; }
+    if (typeof Notification === 'undefined') {
+      setPreferenceNote(bad(t('Ta brskalnik ne podpira obvestil.')));
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') setReminders(true);
+    else setPreferenceNote(bad(t('Obvestila so v brskalniku izklopljena. Dovoli jih v nastavitvah strani.')));
   }
 
   async function handleEmailChange(event) {
@@ -209,6 +258,7 @@ export default function SettingsPage() {
         exams,
         cards,
         sessions,
+        notes,
       });
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -289,6 +339,19 @@ export default function SettingsPage() {
       </section>
 
       <SettingsSection id="profil" title={t('Profil')} description={t('Tako te vidijo sošolci v klepetu in med prijatelji.')}>
+        <div className="mb-5 flex flex-wrap items-center gap-4">
+          <Avatar name={displayName} photoURL={userProfile?.photoURL} size={64} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoBusy} className="btn">
+              {photoBusy ? t('Shranjujem …') : t('Spremeni sliko')}
+            </button>
+            {userProfile?.photoURL && (
+              <button type="button" onClick={handlePhotoRemove} className="btn btn-link">{t('Odstrani sliko')}</button>
+            )}
+            <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
+          </div>
+          <Note note={photoNote} />
+        </div>
         <form onSubmit={handleProfileSave} className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label" htmlFor="settings-name">{t('Ime')}</label>
@@ -340,7 +403,7 @@ export default function SettingsPage() {
         <Note note={codeNote} />
       </SettingsSection>
 
-      <SettingsSection id="videz" title={t('Videz')} description={t('Tema, kontrast in gibanje. Velja takoj in se shrani v tem brskalniku.')}>
+      <SettingsSection id="videz" title={t('Videz')} description={t('Tema, barva, velikost besedila, kontrast in gibanje. Velja takoj in se shrani v tem brskalniku.')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label" htmlFor="pref-theme">{t('Tema')}</label>
@@ -355,6 +418,26 @@ export default function SettingsPage() {
               ))}
             </Select>
           </div>
+          <div>
+            <label className="field-label" htmlFor="pref-text">{t('Velikost besedila')}</label>
+            <Select id="pref-text" value={textSize} onChange={(event) => setTextSize(event.target.value)} className="field">
+              {TEXT_SIZES.map((item) => (
+                <option key={item.id} value={item.id}>{t(item.name)}</option>
+              ))}
+            </Select>
+          </div>
+          <fieldset className="sm:col-span-2">
+            <legend className="field-label">{t('Barva poudarka')}</legend>
+            <div className="flex flex-wrap gap-2">
+              {ACCENTS.map((item) => (
+                <label key={item.id} data-accent-swatch={item.id} className={`btn cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-rp-accent ${accent === item.id ? '!border-rp-text' : ''}`}>
+                  <input type="radio" name="accent" value={item.id} checked={accent === item.id} onChange={() => setAccent(item.id)} className="sr-only" />
+                  <span className="accent-dot h-3 w-3 rounded-full" aria-hidden="true" />
+                  {t(item.name)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
         <div className="mt-4">
           <Toggle
@@ -426,6 +509,15 @@ export default function SettingsPage() {
             </Select>
           </div>
         </div>
+        <div className="mt-4">
+          <Toggle
+            id="pref-reminders"
+            title={t('Opomniki pred roki in testi')}
+            description={t('Obvestilo dan pred rokom naloge in dva dni pred preverjanjem. Deluje, ko je Scribe odprt ali nameščen.')}
+            checked={reminders}
+            onChange={handleReminders}
+          />
+        </div>
         <button type="button" onClick={handlePreferencesSave} className="btn btn-primary mt-5">
           {t('Shrani nastavitve')}
         </button>
@@ -444,6 +536,7 @@ export default function SettingsPage() {
           </div>
         </dl>
 
+        {hasPassword && <>
         <form onSubmit={handleEmailChange} className="mt-8">
           <h3 className="text-body font-semibold text-rp-text">{t('Spremeni e-pošto')}</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -475,16 +568,17 @@ export default function SettingsPage() {
                 aria-describedby="settings-new-password-hint"
                 className="field"
               />
-              <p id="settings-new-password-hint" className="mt-1 text-small text-rp-muted">{t('Vsaj 10 znakov.')}</p>
+              <p id="settings-new-password-hint" className="mt-1 text-small text-rp-muted">{t('Vsaj 8 znakov, mala in velika črka ter številka.')}</p>
             </div>
             <div>
               <label className="field-label" htmlFor="settings-current-password">{t('Trenutno geslo')}</label>
               <input id="settings-current-password" type="password" value={passwordCurrent} onChange={(event) => setPasswordCurrent(event.target.value)} autoComplete="current-password" className="field" />
             </div>
           </div>
-          <button type="submit" disabled={newPassword.length < MIN_PASSWORD_LENGTH || !passwordCurrent} className="btn mt-3">{t('Spremeni geslo')}</button>
+          <button type="submit" disabled={!validatePassword(newPassword).ok || !passwordCurrent} className="btn mt-3">{t('Spremeni geslo')}</button>
           <Note note={passwordNote} />
         </form>
+        </>}
       </SettingsSection>
 
       <SettingsSection id="podatki" title={t('Tvoji podatki')} description={t('Prenesi kopijo vsega, kar imaš v Scribe, ali jo uvozi nazaj.')}>

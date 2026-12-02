@@ -13,3 +13,12 @@ export function safeHttpsUrl(value) {
     return null;
   }
 }
+
+const AVATAR_DATA_URL = /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+export const MAX_AVATAR_LENGTH = 40000;
+
+/** A profile picture: https, or the small JPEG/WebP that Scribe itself makes. */
+export function safeAvatarUrl(value) {
+  if (typeof value === 'string' && value.length <= MAX_AVATAR_LENGTH && AVATAR_DATA_URL.test(value)) return value;
+  return safeHttpsUrl(value);
+}

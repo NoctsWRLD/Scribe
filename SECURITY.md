@@ -111,7 +111,7 @@ These are decisions, not oversights. Each one names the fix if it ever bites.
   before the bundle to avoid a flash of the wrong palette. When a policy does
   land, that script is pinned by hash rather than allowed with
   `'unsafe-inline'`:
-  `sha256-/ecnCppDZanYn8sUwfwrYAPltbFGTOxTaN0tRe0YwHg=`
+  `sha256-QJIpPsnh2WgROuuMGn0NbjNXON5waebILYoKtwh7qzE=`
   (recompute it in the same commit as any edit to that script).
 - **Importing the same export twice is refused.** `importAccountData` writes
   with `set()` and the ids from the file; against an existing document that is
@@ -157,3 +157,35 @@ The checks that matter most, in order:
    anything that looks like a secret.
 4. Re-read section 4 — an accepted risk that no longer has its mitigation is a
    finding.
+
+## Firebase console checklist
+
+Some protections cannot be set from the code. Do these once per project:
+
+1. **Password policy** — Authentication → Settings → Password policy: minimum
+   8 characters, require lower case, upper case and a number (matches
+   `src/utils/password.js`), enforcement *Require*.
+2. **Google sign-in** — Authentication → Sign-in method → Google → Enable. Add
+   the production domains under Authentication → Settings → Authorized domains.
+3. **App Check** — App Check → register the web app with reCAPTCHA
+   Enterprise, put the site key in `VITE_RECAPTCHA_SITE_KEY` (repository
+   variable for the GitHub Pages build, project env for Vercel), deploy, watch
+   the metrics for a few days, then *Enforce* for Authentication and Firestore.
+4. **Sign-up rate limit** — Authentication → Settings → User actions: keep
+   "Enable create (sign-up)" on, and in Google Cloud console → Identity Platform
+   → Quotas lower "new account creations per IP per hour" (default 100).
+5. **Deploy the rules** — `firebase deploy --only firestore:rules`. The new
+   `notes` collection, profile pictures, timetable and consent are rejected
+   by the old rules.
+
+## The on-device model
+
+Notes and the assistant use WebLLM. The model weights are fetched from
+`huggingface.co` and the WebGPU library from `raw.githubusercontent.com`; a
+future Content-Security-Policy must allow both in `connect-src`, and
+`worker-src 'self'`. No prompt, file or answer is sent anywhere — uploaded
+files are parsed in the browser (pdf.js, mammoth) and only a note the student
+saves is written to Firestore (max 60 000 characters, owner-only rules).
+Profile pictures are re-encoded through a canvas into a ≤ 40 KB JPEG data URL,
+which strips EXIF/GPS and rules out SVG; the rules accept only
+`data:image/jpeg|webp;base64` or `https://`.
