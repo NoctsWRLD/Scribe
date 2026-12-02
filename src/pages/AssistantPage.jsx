@@ -69,10 +69,10 @@ export default function AssistantPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-3xl flex-col lg:min-h-[calc(100dvh-6rem)]">
       {/* The page title is the assistant itself: its picture, its name, and under it which AI answers. */}
-      <section className="rise">
-        <div className="flex items-center gap-4">
+      <section className="rise flex flex-1 flex-col">
+        <div className="flex items-center justify-center gap-4">
           <AiAvatar kind={model.kind} size="h-14 w-14" />
           <div className="min-w-0">
             <h1 className="text-page text-rp-text">{t('Asistent')}</h1>
@@ -82,9 +82,9 @@ export default function AssistantPage() {
           </div>
         </div>
 
-        <details className="mt-3">
+        <details className="mt-3 text-center">
           <summary className="link-signal -ml-1.5 inline-block cursor-pointer">{t('Nastavitve klepeta')}</summary>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div className="mt-3 grid gap-4 text-left sm:grid-cols-2">
             <ModelPicker model={model} id="assistant-model" />
             {notes.length > 0 && (
               <div>
@@ -123,14 +123,17 @@ export default function AssistantPage() {
               </p>
             </li>
           )))}
-          <li ref={endRef} aria-hidden="true" />
+          {/* Scroll stops above the pinned question box, not behind it. */}
+          <li ref={endRef} aria-hidden="true" className="scroll-mb-44" />
         </ol>
 
         {failed && (
           <p className="note mt-4 text-body" data-tone="danger" role="alert">{t(failed[0], failed[1])}</p>
         )}
 
-        <form onSubmit={send} className="mt-6 flex items-end gap-2">
+        {/* Like any AI chat: the question box stays at the bottom of the screen. */}
+        <div className="sticky bottom-0 mt-auto bg-rp-canvas pb-4 pt-4">
+        <form onSubmit={send} className="flex items-end gap-2">
           <label className="sr-only" htmlFor="assistant-input">{t('Tvoje vprašanje')}</label>
           <textarea
             id="assistant-input"
@@ -155,6 +158,7 @@ export default function AssistantPage() {
               {t('Nov pogovor')}
             </button>
           )}
+        </div>
         </div>
       </section>
     </div>
