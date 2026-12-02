@@ -85,6 +85,16 @@ const featureMessages = {
   'Živijo! Kaj se danes učiš? Na primer: »Razloži mi fotosintezo v treh stavkih.«': ['Hi! What are you studying today? For example: “Explain photosynthesis in three sentences.”', 'Hallo! Was lernst du heute? Zum Beispiel: „Erkläre mir die Photosynthese in drei Sätzen.“', 'Ciao! Cosa studi oggi? Per esempio: «Spiegami la fotosintesi in tre frasi.»', 'Bok! Što danas učiš? Na primjer: »Objasni mi fotosintezu u tri rečenice.«'],
   'Napiši vprašanje …': ['Type a question…', 'Schreib eine Frage…', 'Scrivi una domanda…', 'Napiši pitanje…'],
   'Pogovor ostane v tem zavihku.': ['The conversation stays in this tab.', 'Das Gespräch bleibt in diesem Tab.', 'La conversazione resta in questa scheda.', 'Razgovor ostaje u ovoj kartici.'],
+  /* ── Card folders and study ───────────────────────────────────────────── */
+  'Klikni ali tapni, da jo obrneš': ['Click or tap to turn it over', 'Klicke oder tippe zum Umdrehen', 'Clicca o tocca per girarla', 'Klikni ili dodirni da je okreneš'],
+  'Uči se': ['Study', 'Lernen', 'Studia', 'Uči'],
+  'Iz izbrisanega zapiska': ['From a deleted note', 'Aus einer gelöschten Notiz', 'Da un appunto eliminato', 'Iz izbrisane bilješke'],
+  'Ročno dodane': ['Added by hand', 'Manuell hinzugefügt', 'Aggiunte a mano', 'Ručno dodane'],
+  'Preberi vprašanje, odgovori na glas, nato obrni kartico. Tako si snov zapomniš bolje kot z branjem.': ['Read the question, answer out loud, then turn the card over. You remember more this way than by reading.', 'Lies die Frage, antworte laut und dreh dann die Karte um. So merkst du dir mehr als beim Lesen.', 'Leggi la domanda, rispondi ad alta voce, poi gira la carta. Così ricordi di più che leggendo.', 'Pročitaj pitanje, odgovori naglas, zatim okreni karticu. Tako zapamtiš više nego čitanjem.'],
+  'Še ni kartic': ['No cards yet', 'Noch keine Karten', 'Ancora nessuna carta', 'Još nema kartica'],
+  'Dodaj kartico ročno ali jih naredi iz zapiska. Razvrstijo se po predmetih in zapiskih.': ['Add a card by hand or make them from a note. They are sorted by subject and note.', 'Füge eine Karte manuell hinzu oder erstelle sie aus einer Notiz. Sie werden nach Fach und Notiz sortiert.', 'Aggiungi una carta a mano o creale da un appunto. Vengono ordinate per materia e appunto.', 'Dodaj karticu ručno ili ih napravi iz bilješke. Razvrstavaju se po predmetima i bilješkama.'],
+  'Ta predmet še nima kartic.': ['This subject has no cards yet.', 'Dieses Fach hat noch keine Karten.', 'Questa materia non ha ancora carte.', 'Ovaj predmet još nema kartica.'],
+  'Uči se: {name}': ['Study: {name}', 'Lernen: {name}', 'Studia: {name}', 'Uči: {name}'],
   'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
 
   /* ── Form validation (replaces the browser's own messages) ───────────── */
