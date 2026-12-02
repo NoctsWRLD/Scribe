@@ -122,7 +122,17 @@ export function useFlashcards() {
       return true;
     } catch (err) { reportWriteError('Adding cards', err); return false; }
   }
-  return { cards, loading, error, addCard, addCards, updateCard, deleteCard };
+  /** A whole folder of cards; Firestore batches hold at most 500 writes. */
+  async function deleteCards(ids) {
+    try {
+      for (let start = 0; start < ids.length; start += 500) {
+        const batch = writeBatch(db);
+        for (const id of ids.slice(start, start + 500)) batch.delete(doc(db, 'flashcards', id));
+        await batch.commit();
+      }
+    } catch (err) { reportWriteError('Deleting cards', err); }
+  }
+  return { cards, loading, error, addCard, addCards, updateCard, deleteCard, deleteCards };
 }
 
 /* Fokus: { minutes, mode: 'focus'|'break', day: 'YYYY-MM-DD', uid, createdAt } */

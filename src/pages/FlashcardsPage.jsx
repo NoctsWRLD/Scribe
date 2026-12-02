@@ -74,7 +74,7 @@ function CardRow({ card, onEdit, onDelete }) {
 }
 
 /** A folder row: a disclosure button for the name, and a learn button for its cards. */
-function FolderRow({ open, onToggle, icon, title, meta, cardCount, onStudy, controls, strong }) {
+function FolderRow({ open, onToggle, icon, title, meta, cardCount, onStudy, onDelete, controls, strong }) {
   const { t } = useI18n();
   return (
     <div className="flex items-center gap-2 py-2.5">
@@ -87,6 +87,11 @@ function FolderRow({ open, onToggle, icon, title, meta, cardCount, onStudy, cont
         </span>
       </button>
       <button type="button" onClick={onStudy} disabled={!cardCount} aria-label={t('Uči se: {name}', { name: title })} className="btn btn-sm shrink-0">{t('Uči se')}</button>
+      {cardCount > 0 && (
+        <button type="button" onClick={onDelete} aria-label={t('Izbriši kartice v mapi {name}', { name: title })} className="btn btn-icon shrink-0 text-rp-muted hover:!text-rp-danger">
+          <TrashIcon className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
@@ -95,7 +100,7 @@ export default function FlashcardsPage() {
   const navigate = useNavigate();
   const { t, tn } = useI18n();
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
-  const { cards, loading, error, addCard, addCards, updateCard, deleteCard } = useFlashcards();
+  const { cards, loading, error, addCard, addCards, updateCard, deleteCard, deleteCards } = useFlashcards();
   const { notes } = useNotes();
   const [searchParams, setSearchParams] = useSearchParams();
   // /flashcards?note=<id> (from a note) opens the generator on that note.
@@ -141,6 +146,13 @@ export default function FlashcardsPage() {
   function closeAi() {
     setAiOpen(false);
     if (fromNote) setSearchParams({}, { replace: true });
+  }
+
+  // Deleting a folder deletes its cards; the subject and the note stay.
+  function removeFolder(title, list) {
+    if (window.confirm(t('Izbrišem {cards} v mapi »{name}«? Predmet in zapisek ostaneta.', { cards: tn(list.length, cardForms), name: title }))) {
+      deleteCards(list.map((item) => item.id));
+    }
   }
 
   function study(title, list) {
@@ -251,6 +263,7 @@ export default function FlashcardsPage() {
                   meta={subjectCards.length ? `${tn(subjectCards.length, cardForms)} · ${t('{count} znaš', { count: known })}` : t('Še ni kartic')}
                   cardCount={subjectCards.length}
                   onStudy={() => study(subject.name, subjectCards)}
+                  onDelete={() => removeFolder(subject.name, subjectCards)}
                 />
                 {open && (
                   <ul id={`folder-${subject.id}`} className="mb-3 ml-2 border-l border-rp-line pl-4 sm:ml-6">
@@ -273,6 +286,7 @@ export default function FlashcardsPage() {
                             meta={tn(group.cards.length, cardForms)}
                             cardCount={group.cards.length}
                             onStudy={() => study(`${subject.name} · ${subfolderTitle(group)}`, group.cards)}
+                            onDelete={() => removeFolder(`${subject.name} · ${subfolderTitle(group)}`, group.cards)}
                           />
                           {groupOpen && (
                             <ul id={`folder-${key}`} className="ledger mb-2 ml-7">

@@ -95,6 +95,8 @@ const featureMessages = {
   'Dodaj kartico ročno ali jih naredi iz zapiska. Razvrstijo se po predmetih in zapiskih.': ['Add a card by hand or make them from a note. They are sorted by subject and note.', 'Füge eine Karte manuell hinzu oder erstelle sie aus einer Notiz. Sie werden nach Fach und Notiz sortiert.', 'Aggiungi una carta a mano o creale da un appunto. Vengono ordinate per materia e appunto.', 'Dodaj karticu ručno ili ih napravi iz bilješke. Razvrstavaju se po predmetima i bilješkama.'],
   'Ta predmet še nima kartic.': ['This subject has no cards yet.', 'Dieses Fach hat noch keine Karten.', 'Questa materia non ha ancora carte.', 'Ovaj predmet još nema kartica.'],
   'Uči se: {name}': ['Study: {name}', 'Lernen: {name}', 'Studia: {name}', 'Uči: {name}'],
+  'Izbriši kartice v mapi {name}': ['Delete the cards in folder {name}', 'Karten im Ordner {name} löschen', 'Elimina le carte nella cartella {name}', 'Izbriši kartice u mapi {name}'],
+  'Izbrišem {cards} v mapi »{name}«? Predmet in zapisek ostaneta.': ['Delete {cards} in the folder “{name}”? The subject and the note stay.', '{cards} im Ordner „{name}“ löschen? Fach und Notiz bleiben.', 'Eliminare {cards} nella cartella «{name}»? La materia e l’appunto restano.', 'Izbrisati {cards} u mapi »{name}«? Predmet i bilješka ostaju.'],
   'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
 
   /* ── Form validation (replaces the browser's own messages) ───────────── */
