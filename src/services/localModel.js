@@ -65,6 +65,10 @@ export function hasWebGPU() {
   return typeof navigator !== 'undefined' && 'gpu' in navigator;
 }
 
+// A 2k window instead of the model's 4k halves the memory reserved for it, so
+// the small models fit next to the browser on 2 GB graphics cards.
+const CHAT_OPTIONS = { context_window_size: 2048 };
+
 let enginePromise = null;
 let loadedModel = null;
 let worker = null;
@@ -76,7 +80,7 @@ export async function loadModel(choice, onProgress = () => {}) {
   const report = (info) => onProgress(info.progress ?? 0);
   if (!enginePromise) {
     worker = new Worker(new URL('./llmWorker.js', import.meta.url), { type: 'module' });
-    enginePromise = CreateWebWorkerMLCEngine(worker, modelId, { initProgressCallback: report });
+    enginePromise = CreateWebWorkerMLCEngine(worker, modelId, { initProgressCallback: report }, CHAT_OPTIONS);
     enginePromise.catch(resetEngine);
     loadedModel = modelId;
   }
@@ -84,7 +88,7 @@ export async function loadModel(choice, onProgress = () => {}) {
   if (loadedModel !== modelId) {
     engine.setInitProgressCallback(report);
     try {
-      await engine.reload(modelId);
+      await engine.reload(modelId, CHAT_OPTIONS);
     } catch (error) {
       resetEngine();
       throw error;
@@ -121,7 +125,7 @@ export async function complete(modelId, messages, options = {}) {
   }
 }
 
-async function stream(modelId, messages, { onText = () => {}, maxTokens = 700 } = {}) {
+async function stream(modelId, messages, { onText = () => {}, maxTokens = 500 } = {}) {
   const engine = await loadModel(modelId);
   const stream = await engine.chat.completions.create({
     messages,
@@ -141,8 +145,8 @@ async function stream(modelId, messages, { onText = () => {}, maxTokens = 700 } 
   return clean(text).trim();
 }
 
-/** Split long text on paragraph boundaries so each piece fits the model's 4k context. */
-export function chunkText(text, size = 4000) {
+/** Split long text on paragraph boundaries so each piece (plus the answer) fits the 2k context. */
+export function chunkText(text, size = 2500) {
   const chunks = [];
   let current = '';
   for (const paragraph of text.split(/\n{2,}/)) {

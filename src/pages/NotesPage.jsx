@@ -14,8 +14,8 @@ import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
 
 const MAX_NOTE_LENGTH = 60000;
-// shortcut: very long files are cut to the first 12 parts (~48k chars); summarise per chapter if students need whole books.
-const MAX_PARTS = 12;
+// shortcut: very long files are cut to the first 16 parts (~40k chars); summarise per chapter if students need whole books.
+const MAX_PARTS = 16;
 
 function SubjectSelect({ id, value, onChange, subjects }) {
   const { t } = useI18n();

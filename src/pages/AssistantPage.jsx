@@ -5,9 +5,9 @@ import Select from '../components/Select';
 import { complete } from '../services/localModel';
 import { useI18n } from '../i18n';
 
-// The model has a 4k-token window: keep the last few turns and a slice of the note.
-const HISTORY = 8;
-const NOTE_CONTEXT = 6000;
+// The model has a 2k-token window: keep the last few turns and a slice of the note.
+const HISTORY = 6;
+const NOTE_CONTEXT = 2500;
 
 /**
  * Asistent: a study helper that runs on the student's device. The
