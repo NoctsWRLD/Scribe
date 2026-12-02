@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppShell from './components/AppShell';
 import ConsentGate from './components/ConsentGate';
+import DialogHost from './components/Dialogs';
 import LandingPage from './pages/LandingPage';
 import PrivacyPage from './pages/PrivacyPage';
 import ImprintPage from './pages/ImprintPage';
@@ -92,6 +93,7 @@ export default function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
+            <DialogHost />
           </SettingsProvider>
         </I18nProvider>
       </AuthProvider>

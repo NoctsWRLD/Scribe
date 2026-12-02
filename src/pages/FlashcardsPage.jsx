@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
 import { useFlashcards, useNotes } from '../hooks/useStudy';
@@ -150,9 +151,10 @@ export default function FlashcardsPage() {
 
   // Deleting a folder deletes its cards; the subject and the note stay.
   function removeFolder(title, list) {
-    if (window.confirm(t('Izbrišem {cards} v mapi »{name}«? Predmet in zapisek ostaneta.', { cards: tn(list.length, cardForms), name: title }))) {
-      deleteCards(list.map((item) => item.id));
-    }
+    confirmDialog({
+      title: t('Izbrišem {cards} v mapi »{name}«?', { cards: tn(list.length, cardForms), name: title }),
+      message: t('Predmet in zapisek ostaneta. Kartic ni mogoče obnoviti.'),
+    }).then((ok) => ok && deleteCards(list.map((item) => item.id)));
   }
 
   function study(title, list) {
@@ -295,7 +297,7 @@ export default function FlashcardsPage() {
                                   key={item.id}
                                   card={item}
                                   onEdit={() => { setEditCard(item); setModalOpen(true); }}
-                                  onDelete={() => { if (window.confirm(t('Izbrišem kartico?'))) deleteCard(item.id); }}
+                                  onDelete={() => confirmDialog({ title: t('Izbrišem kartico?') }).then((ok) => ok && deleteCard(item.id))}
                                 />
                               ))}
                             </ul>

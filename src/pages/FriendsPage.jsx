@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate } from 'react-router-dom';
 import {
   useFriends,
@@ -140,8 +141,8 @@ export default function FriendsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!window.confirm(t('Odstranim {name} iz prijateljev?', { name: friend.displayName }))) return;
+                  onClick={async () => {
+                    if (!(await confirmDialog({ title: t('Odstranim {name} iz prijateljev?', { name: friend.displayName }), message: t('Spet ga lahko dodaš s kodo prijatelja.'), confirmLabel: t('Odstrani') }))) return;
                     run(
                       () => deleteFriendRequest(friend.requestId),
                       t('{name} ni več med prijatelji.', { name: friend.displayName }),

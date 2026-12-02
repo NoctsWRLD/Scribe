@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getSubjectColor } from '../utils/colors';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
@@ -89,7 +90,7 @@ export default function SubjectsPage() {
     const message = count > 0
       ? t('Predmet »{name}« ima {count}. Ga res izbrišem?', { name: subject.name, count: tn(count, taskForms) })
       : t('Izbrišem predmet »{name}«?', { name: subject.name });
-    if (window.confirm(message)) deleteSubject(subject.id);
+    confirmDialog({ title: message }).then((ok) => ok && deleteSubject(subject.id));
   }
 
   return (

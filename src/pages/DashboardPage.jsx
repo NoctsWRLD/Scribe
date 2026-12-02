@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
@@ -152,7 +153,7 @@ export default function DashboardPage() {
               subjects={subjects}
               onEdit={(value) => { setEditTask(value); setModalOpen(true); }}
               onDelete={(value) => {
-                if (window.confirm(t('Izbrišem nalogo »{title}«?', { title: value.title }))) deleteTask(value.id);
+                confirmDialog({ title: t('Izbrišem nalogo »{title}«?', { title: value.title }) }).then((ok) => ok && deleteTask(value.id));
               }}
               onSetCompleted={setTasksCompleted}
             />

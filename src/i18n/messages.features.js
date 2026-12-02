@@ -97,6 +97,17 @@ const featureMessages = {
   'Uči se: {name}': ['Study: {name}', 'Lernen: {name}', 'Studia: {name}', 'Uči: {name}'],
   'Izbriši kartice v mapi {name}': ['Delete the cards in folder {name}', 'Karten im Ordner {name} löschen', 'Elimina le carte nella cartella {name}', 'Izbriši kartice u mapi {name}'],
   'Izbrišem {cards} v mapi »{name}«? Predmet in zapisek ostaneta.': ['Delete {cards} in the folder “{name}”? The subject and the note stay.', '{cards} im Ordner „{name}“ löschen? Fach und Notiz bleiben.', 'Eliminare {cards} nella cartella «{name}»? La materia e l’appunto restano.', 'Izbrisati {cards} u mapi »{name}«? Predmet i bilješka ostaju.'],
+  /* ── Confirm and alert dialogs ────────────────────────────────────────── */
+  'V redu': ['OK', 'OK', 'OK', 'U redu'],
+  'Tega ni mogoče razveljaviti.': ['This cannot be undone.', 'Das lässt sich nicht rückgängig machen.', 'Non si può annullare.', 'To se ne može poništiti.'],
+  'Shranjevanje ni uspelo': ['Saving failed', 'Speichern fehlgeschlagen', 'Salvataggio non riuscito', 'Spremanje nije uspjelo'],
+  'Izbrišem {cards} v mapi »{name}«?': ['Delete {cards} in the folder “{name}”?', '{cards} im Ordner „{name}“ löschen?', 'Eliminare {cards} nella cartella «{name}»?', 'Izbrisati {cards} u mapi »{name}«?'],
+  'Predmet in zapisek ostaneta. Kartic ni mogoče obnoviti.': ['The subject and the note stay. The cards cannot be restored.', 'Fach und Notiz bleiben. Die Karten lassen sich nicht wiederherstellen.', 'La materia e l’appunto restano. Le carte non si possono recuperare.', 'Predmet i bilješka ostaju. Kartice se ne mogu vratiti.'],
+  'Spet ga lahko dodaš s kodo prijatelja.': ['You can add them again with their friend code.', 'Du kannst die Person mit dem Freundescode wieder hinzufügen.', 'Puoi aggiungerlo di nuovo con il codice amico.', 'Možeš ga ponovno dodati kodom prijatelja.'],
+  'Odstrani': ['Remove', 'Entfernen', 'Rimuovi', 'Ukloni'],
+  'Kartice iz tega zapiska ostanejo.': ['Cards made from this note stay.', 'Karten aus dieser Notiz bleiben.', 'Le carte create da questo appunto restano.', 'Kartice iz ove bilješke ostaju.'],
+  'Ustvarim novo kodo?': ['Create a new code?', 'Neuen Code erstellen?', 'Creare un nuovo codice?', 'Stvoriti novi kod?'],
+  'Stara koda takoj neha delovati. Prijatelji, ki jih že imaš, ostanejo.': ['The old code stops working at once. Friends you already have stay.', 'Der alte Code funktioniert sofort nicht mehr. Bestehende Freunde bleiben.', 'Il vecchio codice smette subito di funzionare. Gli amici che hai già restano.', 'Stari kod odmah prestaje raditi. Prijatelji koje već imaš ostaju.'],
   'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
 
   /* ── Form validation (replaces the browser's own messages) ───────────── */

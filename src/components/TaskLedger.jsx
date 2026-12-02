@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from './Dialogs';
 import TaskCard from './TaskCard';
 import { planSelection } from '../utils/tasks';
 import { useI18n } from '../i18n';
@@ -44,7 +45,7 @@ export default function TaskLedger({ tasks, subjects, onEdit, onDelete, onSetCom
 
   async function removeSelected() {
     if (!count || busy || !onDeleteMany) return;
-    if (!window.confirm(t('Izbrišem {count}?', { count: tn(count, taskForms) }))) return;
+    if (!(await confirmDialog({ title: t('Izbrišem {count}?', { count: tn(count, taskForms) }) }))) return;
     setBusy(true);
     const ok = await onDeleteMany(plan.all);
     setBusy(false);

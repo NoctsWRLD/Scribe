@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import { useExams, useScheduleEvents } from '../hooks/useStudy';
 import TaskModal from '../components/TaskModal';
@@ -104,7 +105,7 @@ export default function SchedulePage() {
           </span>
         </button>
         {kind === 'event' && (
-          <button type="button" onClick={() => { if (window.confirm(t('Izbrišem ta dogodek?'))) deleteEvent(item.id); }} className="btn btn-icon shrink-0 border-transparent bg-transparent text-rp-muted hover:!text-rp-danger" aria-label={t('Izbriši dogodek {title}', { title: item.title })}>
+          <button type="button" onClick={() => confirmDialog({ title: t('Izbrišem ta dogodek?') }).then((ok) => ok && deleteEvent(item.id))} className="btn btn-icon shrink-0 border-transparent bg-transparent text-rp-muted hover:!text-rp-danger" aria-label={t('Izbriši dogodek {title}', { title: item.title })}>
             <TrashIcon className="h-3.5 w-3.5" />
           </button>
         )}

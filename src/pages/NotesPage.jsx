@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useSubjects } from '../hooks/useFirestore';
 import { useNotes } from '../hooks/useStudy';
 import Modal from '../components/Modal';
@@ -217,7 +218,7 @@ export default function NotesPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { if (window.confirm(t('Izbrišem ta zapisek?'))) deleteNote(note.id); }}
+                  onClick={() => confirmDialog({ title: t('Izbrišem ta zapisek?'), message: t('Kartice iz tega zapiska ostanejo.') }).then((ok) => ok && deleteNote(note.id))}
                   className="btn btn-icon text-rp-muted hover:!text-rp-danger"
                   aria-label={t('Izbriši zapisek {title}', { title: note.title })}
                 >

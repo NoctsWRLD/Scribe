@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import TaskLedger from '../components/TaskLedger';
@@ -182,7 +183,7 @@ export default function TasksPage() {
               subjects={subjects}
               onEdit={(value) => { setEditTask(value); setModalOpen(true); }}
               onDelete={(value) => {
-                if (window.confirm(t('Izbrišem nalogo »{title}«?', { title: value.title }))) deleteTask(value.id);
+                confirmDialog({ title: t('Izbrišem nalogo »{title}«?', { title: value.title }) }).then((ok) => ok && deleteTask(value.id));
               }}
               onSetCompleted={setTasksCompleted}
               onDeleteMany={deleteTasks}

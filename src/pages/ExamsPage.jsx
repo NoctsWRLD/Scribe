@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
 import { useExams } from '../hooks/useStudy';
@@ -102,7 +103,7 @@ export default function ExamsPage() {
     today,
     onEdit: (exam) => { setEditExam(exam); setModalOpen(true); },
     onDelete: (exam) => {
-      if (window.confirm(t('Izbrišem preverjanje »{title}«?', { title: exam.title }))) deleteExam(exam.id);
+      confirmDialog({ title: t('Izbrišem preverjanje »{title}«?', { title: exam.title }) }).then((ok) => ok && deleteExam(exam.id));
     },
   };
   const subjectOf = (exam) => subjects.find((subject) => subject.id === exam.subjectId) || null;

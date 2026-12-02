@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMessages, useFriends, sendMessage, deleteMessage, getDmChatId } from '../hooks/useChat';
 import { useAuth } from '../contexts/AuthContext';
@@ -144,7 +145,7 @@ function MessageList({ chatId, currentUser }) {
               showHeader={Boolean(showHeader)}
               timeLabel={at ? timeFormat.format(new Date(at)) : t('zdaj')}
               onDelete={(id) => {
-                if (window.confirm(t('Izbrišem to sporočilo?'))) deleteMessage(chatId, id);
+                confirmDialog({ title: t('Izbrišem to sporočilo?') }).then((ok) => ok && deleteMessage(chatId, id));
               }}
             />
           );

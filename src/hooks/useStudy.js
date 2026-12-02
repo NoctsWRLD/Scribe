@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { alertDialog } from '../components/Dialogs';
 import {
   collection, query, where,
   onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch,
@@ -8,7 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 function reportWriteError(action, error) {
   console.error(`${action} failed:`, error);
-  window.alert('Shranjevanje ni uspelo. Preveri povezavo in dostop do Firebase ter poskusi znova.');
+  alertDialog({ title: 'Shranjevanje ni uspelo', message: 'Preveri povezavo in poskusi znova.' });
 }
 
 function useUserCollection(name) {

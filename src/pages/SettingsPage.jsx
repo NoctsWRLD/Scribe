@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { confirmDialog } from '../components/Dialogs';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -229,7 +230,7 @@ export default function SettingsPage() {
   }
 
   async function handleRegenerateCode() {
-    if (!window.confirm(t('Ustvarim novo kodo? Stara takoj neha delovati.'))) return;
+    if (!(await confirmDialog({ title: t('Ustvarim novo kodo?'), message: t('Stara koda takoj neha delovati. Prijatelji, ki jih že imaš, ostanejo.'), confirmLabel: t('Ustvari novo kodo'), danger: false }))) return;
     setCodeNote(null);
     try {
       await regenerate();
