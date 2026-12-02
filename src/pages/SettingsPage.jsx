@@ -7,6 +7,7 @@ import { useExams, useFlashcards, useFocusSessions } from '../hooks/useStudy';
 import { useFriends, useFriendCode, getDmChatId } from '../hooks/useChat';
 import SettingsSection from '../components/settings/SettingsSection';
 import DeleteAccountModal from '../components/settings/DeleteAccountModal';
+import AiKeySettings from '../components/settings/AiKeySettings';
 import LanguageSelect from '../components/LanguageSelect';
 import Select from '../components/Select';
 import { ACCENTS, TEXT_SIZES, THEMES } from '../utils/themes';
@@ -112,6 +113,11 @@ export default function SettingsPage() {
   const fileInputRef = useRef(null);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  // A link such as /settings#ai lands on that section.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   useEffect(() => {
     if (userProfile?.school !== undefined) setSchool(userProfile.school);
@@ -522,6 +528,10 @@ export default function SettingsPage() {
           {t('Shrani nastavitve')}
         </button>
         <Note note={preferenceNote} />
+      </SettingsSection>
+
+      <SettingsSection id="ai" title={t('AI')} description={t('Zapiski in Asistent privzeto uporabljajo Gemini. Lahko dodaš ključ za katero koli storitev, združljivo z OpenAI (OpenAI, Google, OpenRouter, Groq, Mistral …).')}>
+        <AiKeySettings />
       </SettingsSection>
 
       <SettingsSection id="racun" title={t('Račun')}>

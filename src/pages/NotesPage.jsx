@@ -9,13 +9,12 @@ import Skeleton from '../components/Skeleton';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
 import { BookIcon, TrashIcon } from '../components/icons';
 import { ACCEPTED_FILES, extractText } from '../utils/extractText';
-import { chunkText, complete } from '../services/localModel';
+import { chunkText } from '../services/localModel';
+import { aiError, ask } from '../services/aiProviders';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
 
 const MAX_NOTE_LENGTH = 60000;
-// shortcut: very long files are cut to the first 16 parts (~40k chars); summarise per chapter if students need whole books.
-const MAX_PARTS = 16;
 
 function SubjectSelect({ id, value, onChange, subjects }) {
   const { t } = useI18n();
@@ -72,7 +71,8 @@ export default function NotesPage() {
   }
 
   async function makeNotes() {
-    const parts = chunkText(draft.text).slice(0, MAX_PARTS);
+    // shortcut: text beyond maxParts × partSize is dropped (~120k chars in the cloud, ~40k on the device); split books by chapter.
+    const parts = chunkText(draft.text, model.partSize).slice(0, model.maxParts);
     const system = `You turn school material into concise study notes for a student. Write only in ${localeMeta.label}. Use short headings and "- " bullet points. Keep key terms, definitions, names, dates and formulas. No introduction and no closing remarks.`;
     setMessage(null);
     try {
@@ -81,7 +81,7 @@ export default function NotesPage() {
       for (let index = 0; index < parts.length; index += 1) {
         setWorking(t('Delam zapiske: del {part} od {total} …', { part: index + 1, total: parts.length }));
         const prefix = notesSoFar ? `${notesSoFar}\n\n` : '';
-        const answer = await complete(model.modelId, [
+        const answer = await ask(model.modelId, [
           { role: 'system', content: system },
           { role: 'user', content: `Part ${index + 1} of ${parts.length} of "${draft.title}":\n\n${parts[index]}` },
         ], { onText: (text) => setDraft((previous) => ({ ...previous, content: prefix + text })) });
@@ -90,7 +90,8 @@ export default function NotesPage() {
       setDraft((previous) => ({ ...previous, content: notesSoFar.slice(0, MAX_NOTE_LENGTH) }));
     } catch (modelError) {
       console.error('Zapiski niso nastali:', modelError);
-      setMessage({ tone: 'danger', text: t('Zapiskov ni bilo mogoče narediti. Poskusi z manjšim modelom.') });
+      const [key, params] = aiError(model.modelId, modelError);
+      setMessage({ tone: 'danger', text: t(key, params) });
     } finally {
       setWorking('');
     }

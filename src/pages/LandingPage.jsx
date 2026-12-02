@@ -16,8 +16,8 @@ const FEATURES = [
   { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge, testi in dogodki po dnevih, pod njimi tvoj šolski urnik po urah.' },
   { icon: CardIcon, title: 'Kartice za ponavljanje', copy: 'Vprašanje, odgovor na glas, preverba. Kar znaš, se umakne.' },
   { icon: ClockIcon, title: 'Časovnik za fokus', copy: '25 minut za eno stvar. Vsaka končana seja se zapiše.' },
-  { icon: NoteIcon, title: 'Zapiski iz PDF in Worda', copy: 'Naložiš snov, AI na tvoji napravi iz nje naredi zapiske. Datoteka se nikamor ne pošlje.' },
-  { icon: SparkIcon, title: 'Asistent za učenje', copy: 'Vprašaš za razlago ali kviz. Model teče v brskalniku, brez računa in brez plačila.' },
+  { icon: NoteIcon, title: 'Zapiski iz PDF in Worda', copy: 'Naložiš snov, Gemini pa iz nje naredi zapiske. Datoteka ostane v brskalniku, pošlje se le besedilo.' },
+  { icon: SparkIcon, title: 'Asistent za učenje', copy: 'Vprašaš za razlago ali kviz. Brezplačno, v vseh petih jezikih.' },
   { icon: UsersIcon, title: 'Sošolci in klepet', copy: 'Dodaš jih s kodo in si pišete o predmetu ali zasebno.' },
 ];
 
@@ -32,7 +32,7 @@ const FAQ = [
   ['Ali deluje za mojo šolo?', 'Da. Predmete in urnik vpišeš sam, zato Scribe deluje za osnovno, srednjo šolo ali fakulteto v kateri koli državi.'],
   ['V katerih jezikih je?', 'V slovenščini, angleščini, nemščini, italijanščini in hrvaščini. Jezik zamenjaš kadar koli.'],
   ['Ali deluje na telefonu?', 'Da. Odpreš ga v brskalniku ali ga namestiš na začetni zaslon telefona. Podatki so na vseh napravah isti.'],
-  ['Ali AI pošlje moje datoteke kam?', 'Ne. Datoteka se prebere v brskalniku in model teče na tvoji napravi. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.'],
+  ['Ali AI pošlje moje datoteke kam?', 'Ne. Datoteka se prebere v brskalniku. Njeno besedilo nato obdela Gemini v Googlu, ali model na tvoji napravi, če ga izbereš. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.'],
   ['Kaj se zgodi z mojimi podatki?', 'Ostanejo v tvojem računu. Scribe jih ne prodaja in ne deli z oglaševalci. Kadar koli jih izvoziš ali izbrišeš.'],
 ];
 

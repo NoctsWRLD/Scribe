@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useNotes } from '../hooks/useStudy';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
 import Select from '../components/Select';
-import { complete } from '../services/localModel';
+import { aiError, ask } from '../services/aiProviders';
 import { useI18n } from '../i18n';
 
-// The model has a 2k-token window: keep the last few turns and a slice of the note.
+// On-device models have a 2k-token window: keep the last few turns and a slice of the note.
 const HISTORY = 6;
-const NOTE_CONTEXT = 2500;
 
 /**
  * Asistent: a study helper that runs on the student's device. The
@@ -21,7 +20,7 @@ export default function AssistantPage() {
   const [input, setInput] = useState('');
   const [noteId, setNoteId] = useState('');
   const [answering, setAnswering] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(null);
   const endRef = useRef(null);
 
   useEffect(() => {
@@ -35,23 +34,23 @@ export default function AssistantPage() {
     const note = notes.find((item) => item.id === noteId);
     const system = [
       `You are Scribe, a friendly study helper for a school student. Answer briefly and clearly, in ${localeMeta.label} unless the student writes in another language. Explain step by step when it helps. If you are not sure, say so.`,
-      note ? `The student's notes "${note.title}":\n${note.content.slice(0, NOTE_CONTEXT)}` : '',
+      note ? `The student's notes "${note.title}":\n${note.content.slice(0, model.noteContext)}` : '',
     ].filter(Boolean).join('\n\n');
 
     const history = [...messages, { role: 'user', content: question }];
     setMessages([...history, { role: 'assistant', content: '' }]);
     setInput('');
-    setFailed(false);
+    setFailed(null);
     setAnswering(true);
     try {
       await model.ensure();
-      await complete(model.modelId, [{ role: 'system', content: system }, ...history.slice(-HISTORY)], {
+      await ask(model.modelId, [{ role: 'system', content: system }, ...history.slice(-HISTORY)], {
         onText: (text) => setMessages([...history, { role: 'assistant', content: text }]),
       });
     } catch (error) {
       console.error('Asistent ni odgovoril:', error);
       setMessages(history);
-      setFailed(true);
+      setFailed(aiError(model.modelId, error));
     } finally {
       setAnswering(false);
     }
@@ -94,7 +93,7 @@ export default function AssistantPage() {
 
       {failed && (
         <p className="note text-body" data-tone="danger" role="alert">
-          {t('Asistent ni mogel odgovoriti. Poskusi znova ali izberi manjši model.')}
+          {t(failed[0], failed[1])}
         </p>
       )}
 

@@ -41,13 +41,15 @@ async function buildId(modelId) {
   return model.f32.id;
 }
 
-export const DEFAULT_MODEL = MODELS[0].id;
+// Gemini works on every device; the on-device models are an opt-in.
+export const DEFAULT_MODEL = 'gemini';
+const CLOUD_CHOICES = ['gemini', 'custom'];
 const MODEL_KEY = 'scribe.model';
 
 export function readModelChoice() {
   try {
     const saved = localStorage.getItem(MODEL_KEY);
-    return MODELS.some((model) => model.id === saved) ? saved : DEFAULT_MODEL;
+    return CLOUD_CHOICES.includes(saved) || MODELS.some((model) => model.id === saved) ? saved : DEFAULT_MODEL;
   } catch {
     return DEFAULT_MODEL;
   }

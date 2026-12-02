@@ -4,7 +4,7 @@
  */
 export default function SettingsSection({ id, title, description, children, action }) {
   return (
-    <section className="border-t border-rp-line pt-5" aria-labelledby={`${id}-heading`}>
+    <section id={id} className="scroll-mt-20 border-t border-rp-line pt-5" aria-labelledby={`${id}-heading`}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h2 id={`${id}-heading`} className="text-subtitle text-rp-text">{title}</h2>

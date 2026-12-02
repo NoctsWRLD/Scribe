@@ -87,6 +87,8 @@ export function AuthProvider({ children }) {
   async function logout() {
     const auth = authRef.current || (await getAuthInstance());
     const { signOut } = await import('firebase/auth');
+    // A personal API key must not outlive the session on a shared school computer.
+    try { localStorage.removeItem('scribe.aiKey'); } catch { /* nothing stored */ }
     return signOut(auth);
   }
 

@@ -42,15 +42,28 @@ export default function PrivacyPage() {
 
         <h2>Datoteke in AI</h2>
         <p>
-          Ko naložiš PDF ali Wordovo datoteko, jo Scribe prebere v tvojem brskalniku.
-          Datoteka se nikamor ne pošlje. Zapiske in odgovore asistenta naredi majhen jezikovni
-          model, ki teče na tvoji napravi; besedilo, ki ga vpišeš, ostane v brskalniku.
-          Shranijo se le zapiski, ki jih sam shraniš. Model se ob prvi uporabi prenese s
-          strani Hugging Face (huggingface.co), ki pri tem vidi tvoj IP-naslov.
+          Ko naložiš PDF ali Wordovo datoteko, jo Scribe prebere v tvojem brskalniku; sama
+          datoteka se nikamor ne pošlje. Za zapiske in asistenta izbereš, kje teče AI:
         </p>
+        <ul>
+          <li>
+            <strong>Gemini (privzeto):</strong> besedilo datoteke ali vprašanje se prek storitve
+            Firebase AI Logic pošlje Googlu (Gemini API). Na brezplačni ravni lahko Google
+            besedilo uporabi za izboljšavo svojih storitev, zato vanj ne vpisuj osebnih podatkov.
+          </li>
+          <li>
+            <strong>Tvoj API ključ:</strong> besedilo se pošlje ponudniku, čigar ključ vpišeš
+            (npr. OpenAI ali OpenRouter), po njegovih pogojih. Ključ je shranjen samo v tvojem
+            brskalniku in se izbriše ob odjavi; Scribe ga ne shrani v oblak.
+          </li>
+          <li>
+            <strong>Model na napravi:</strong> besedilo ne zapusti brskalnika. Model se ob prvi
+            uporabi prenese s strani Hugging Face (huggingface.co), ki pri tem vidi tvoj IP-naslov.
+          </li>
+        </ul>
         <p>
-          Pogovor z asistentom se ne shranjuje in izgine, ko zapreš zavihek. AI se lahko
-          zmoti: zapiske preveri z učbenikom ali učiteljem.
+          Shranijo se le zapiski, ki jih sam shraniš. Pogovor z asistentom se ne shranjuje in
+          izgine, ko zapreš zavihek. AI se lahko zmoti: zapiske preveri z učbenikom ali učiteljem.
         </p>
 
         <h2>Zakaj jih zbiramo in na kateri podlagi</h2>
@@ -72,7 +85,8 @@ export default function PrivacyPage() {
         <h2>Kdo obdeluje tvoje podatke</h2>
         <p>
           Podatke hrani Google Firebase (Firebase Authentication in Cloud Firestore), ponudnik
-          storitve v oblaku, ki ga uporablja ta aplikacija. Več o ponudniku:{' '}
+          storitve v oblaku, ki ga uporablja ta aplikacija. Če izbereš Gemini, besedilo za AI
+          obdela Google (Firebase AI Logic). Več o ponudniku:{' '}
           <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noreferrer" className={link}>
             firebase.google.com/support/privacy
           </a>.

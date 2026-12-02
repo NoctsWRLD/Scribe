@@ -55,6 +55,9 @@ function githubPagesSpaFallback() {
 
 export default defineConfig({
   base: normalizeBase(process.env.BASE_PATH),
+  // Pre-bundle the lazily imported AI SDK with the rest of Firebase; found late,
+  // it gets its own copy of firebase/app and fails with "Service AI is not available".
+  optimizeDeps: { include: ['firebase/ai'] },
   plugins: [
     react(),
     tailwindcss(),

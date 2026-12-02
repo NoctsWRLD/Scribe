@@ -8,7 +8,7 @@ Scribe je sodobna spletna aplikacija, zasnovana za pomoč učencem in študentom
 
 *   **Avtentikacija**: Prijava z e-pošto ali Googlom (Firebase Authentication), pravila za geslo, potrditev starosti in pravilnika (pod 15 let s soglasjem starša).
 *   **Zapiski iz datotek**: Naloži PDF ali Word (.docx); AI iz besedila naredi učne zapiske. Datoteka ostane v brskalniku.
-*   **Asistent**: Brezplačen klepetalnik z majhnim modelom (Gemma 3 1B, Qwen 3 0.6B/1.7B), ki teče na napravi prek WebLLM in WebGPU.
+*   **Asistent**: Brezplačen klepetalnik. Privzeto odgovarja Gemini prek Firebase AI Logic; lahko vpišeš svoj API ključ ali izbereš majhen model na napravi (Gemma 3 1B, Qwen 3 0.6B/1.7B) prek WebLLM in WebGPU.
 *   **Nadzorna plošča (Dashboard)**: Hiter in celovit pregled trenutnih aktivnosti, prihajajočih obveznosti ter statistike učenja.
 *   **Upravljanje predmetov (Subjects)**: Dodajanje in urejanje učnih predmetov za lažjo organizacijo gradiv in posameznih nalog.
 *   **Naloge in zadolžitve (Tasks)**: Iskanje, filtriranje po predmetih, pregled rokov in napredka. Vsaka nova naloga je povezana s predmetom.
@@ -68,6 +68,8 @@ Ključne datoteke so organizirane znotraj `src` mape, in sicer:
     cp .env.example .env.local
     ```
     `.env.local` je lokalna datoteka in se ne pošilja v Git. Vrednosti v njej so konfiguracija brskalniške aplikacije, ne Firebase Admin ključ.
+
+    Za zapiske in asistenta privzeto skrbi Gemini. V Firebase konzoli odpri **AI Logic** in vključi Gemini Developer API (brezplačna raven). Firebase od 2. novembra 2026 za AI Logic zahteva App Check: v **App Check** registriraj spletno aplikacijo z reCAPTCHA Enterprise in v `.env.local` vpiši `VITE_RECAPTCHA_SITE_KEY`.
 
 4.  **Namestite Firestore varnostna pravila pred prvo uporabo podatkov:**
     Namesti Firebase CLI, se prijavi in izberi svoj Firebase projekt. Nato iz mape aplikacije objavi pravila iz `firestore.rules`:
