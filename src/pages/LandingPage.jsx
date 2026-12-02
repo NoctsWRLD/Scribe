@@ -6,21 +6,23 @@ import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from '../config';
 import { addDaysToDateKey, formatDate, getSlovenianDateKey } from '../utils/dates';
 import { getWeekStart } from '../utils/rail';
 import { LOCALES } from '../i18n/locales';
-import { BookIcon, CalendarIcon, CardIcon, ClockIcon, ExamIcon, TaskIcon, UsersIcon } from '../components/icons';
+import { CalendarIcon, CardIcon, ClockIcon, ExamIcon, NoteIcon, SparkIcon, TaskIcon, UsersIcon } from '../components/icons';
 import { useI18n } from '../i18n';
 import { useSeo, useJsonLd } from '../hooks/useSeo';
 
 const FEATURES = [
   { icon: TaskIcon, title: 'Naloge z roki', copy: 'Vsaka naloga ima predmet in rok. Označiš jih več hkrati in potrdiš z enim gumbom.' },
   { icon: ExamIcon, title: 'Odštevanje do testa', copy: 'Vpišeš datum testa in vidiš, koliko dni ti ostane za učenje.' },
-  { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge po dnevih. Urnik lahko prebereš kar s fotografije.' },
+  { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge, testi in dogodki po dnevih, pod njimi tvoj šolski urnik po urah.' },
   { icon: CardIcon, title: 'Kartice za ponavljanje', copy: 'Vprašanje, odgovor na glas, preverba. Kar znaš, se umakne.' },
   { icon: ClockIcon, title: 'Časovnik za fokus', copy: '25 minut za eno stvar. Vsaka končana seja se zapiše.' },
+  { icon: NoteIcon, title: 'Zapiski iz PDF in Worda', copy: 'Naložiš snov, AI na tvoji napravi iz nje naredi zapiske. Datoteka se nikamor ne pošlje.' },
+  { icon: SparkIcon, title: 'Asistent za učenje', copy: 'Vprašaš za razlago ali kviz. Model teče v brskalniku, brez računa in brez plačila.' },
   { icon: UsersIcon, title: 'Sošolci in klepet', copy: 'Dodaš jih s kodo in si pišete o predmetu ali zasebno.' },
 ];
 
 const STEPS = [
-  ['Ustvari račun', 'Potrebuješ samo e-pošto in geslo.'],
+  ['Ustvari račun', 'Z e-pošto ali računom Google. Mlajši od 15 let potrebuješ soglasje starša.'],
   ['Dodaj predmete', 'Tiste, ki jih imaš letos. Vsak dobi svojo barvo.'],
   ['Zapiši, kaj te čaka', 'Naloge, teste in kartice. Začetna stran pokaže, kaj je na vrsti danes.'],
 ];
@@ -29,7 +31,8 @@ const FAQ = [
   ['Ali je Scribe brezplačen?', 'Da. Brez oglasov, brez plačljivih funkcij.'],
   ['Ali deluje za mojo šolo?', 'Da. Predmete in urnik vpišeš sam, zato Scribe deluje za osnovno, srednjo šolo ali fakulteto v kateri koli državi.'],
   ['V katerih jezikih je?', 'V slovenščini, angleščini, nemščini, italijanščini in hrvaščini. Jezik zamenjaš kadar koli.'],
-  ['Ali deluje na telefonu?', 'Da. Odpreš ga v brskalniku na telefonu, tablici ali računalniku in podatki so povsod isti.'],
+  ['Ali deluje na telefonu?', 'Da. Odpreš ga v brskalniku ali ga namestiš na začetni zaslon telefona. Podatki so na vseh napravah isti.'],
+  ['Ali AI pošlje moje datoteke kam?', 'Ne. Datoteka se prebere v brskalniku in model teče na tvoji napravi. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.'],
   ['Kaj se zgodi z mojimi podatki?', 'Ostanejo v tvojem računu. Scribe jih ne prodaja in ne deli z oglaševalci. Kadar koli jih izvoziš ali izbrišeš.'],
 ];
 
@@ -111,8 +114,7 @@ export default function LandingPage() {
       <main id="main-content">
         {/* The hero is the headline and the rail: the product's one device. */}
         <section className="mx-auto max-w-6xl px-4 pb-14 pt-12 md:px-6 md:pb-20 md:pt-20">
-          <p className="eyebrow">Scribe · {new Date().getFullYear()}</p>
-          <h1 className="mt-6 max-w-4xl text-display text-rp-text">
+          <h1 className="max-w-4xl text-display text-rp-text">
             {t('Vsaka naloga in vsak test, preden te presenetita.')}
           </h1>
           <p className="deck mt-7">
@@ -148,8 +150,7 @@ export default function LandingPage() {
         <section id="moznosti" className="border-t border-rp-line py-16 md:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <div>
-              <p className="eyebrow">01</p>
-              <h2 className="mt-3 text-page text-rp-text">{t('Kaj je v njem')}</h2>
+              <h2 className="text-page text-rp-text">{t('Kaj je v njem')}</h2>
             </div>
             <ul className="grid gap-x-10 sm:grid-cols-2">
               {FEATURES.map((feature) => {
@@ -171,8 +172,7 @@ export default function LandingPage() {
         <section id="kako-deluje" className="border-t border-rp-line py-16 md:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <div>
-              <p className="eyebrow">02</p>
-              <h2 className="mt-3 text-page text-rp-text">{t('Kako začneš')}</h2>
+              <h2 className="text-page text-rp-text">{t('Kako začneš')}</h2>
             </div>
             <ol className="grid gap-x-10 gap-y-8 sm:grid-cols-3">
               {STEPS.map(([title, copy], index) => (
@@ -189,8 +189,7 @@ export default function LandingPage() {
         <section id="jeziki" className="border-t border-rp-line py-16 md:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <div>
-              <p className="eyebrow">03</p>
-              <h2 className="mt-3 text-page text-rp-text">{t('Pet jezikov')}</h2>
+              <h2 className="text-page text-rp-text">{t('Pet jezikov')}</h2>
             </div>
             <div>
               <ul className="flex flex-wrap gap-x-8 gap-y-2 font-display text-2xl text-rp-text" lang="">
@@ -217,8 +216,7 @@ export default function LandingPage() {
         <section id="vprasanja" className="border-t border-rp-line py-16 md:py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <div>
-              <p className="eyebrow">04</p>
-              <h2 className="mt-3 text-page text-rp-text">{t('Vprašanja')}</h2>
+              <h2 className="text-page text-rp-text">{t('Vprašanja')}</h2>
             </div>
             <ul className="border-t border-rp-line">
               {FAQ.map(([question, answer]) => (

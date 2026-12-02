@@ -34,17 +34,16 @@ export const PUBLIC_ROUTES = [
 
 /**
  * The operator (data controller) named on the Impressum and the privacy
- * policy. Fill these in before the site is promoted: GDPR Articles 13–14
- * require a name and a contact address. Empty fields are left out of the
- * pages rather than shown as placeholders.
+ * policy. GDPR Articles 13–14 require a name and a contact address. Empty
+ * fields are left out of the pages rather than shown as placeholders.
  */
 export const OPERATOR = {
   /** Full name, or the company's registered name. */
-  name: '',
+  name: 'Jan Vidovič',
   /** Postal address. */
-  address: '',
+  address: 'Pristava 14a, 2282 Cirkulane, Slovenija',
   /** Contact e-mail for questions and privacy requests. */
-  email: '',
+  email: 'jan.vidovic06@gmail.com',
   /** Tax number, only for a company or a registered sole trader. */
   taxNumber: '',
 };

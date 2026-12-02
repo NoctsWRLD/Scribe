@@ -1,6 +1,6 @@
 import { OPERATOR } from '../config';
 
-/** The operator's details from config.js; empty fields are skipped. */
+/** The operator's details from config.js, as one address block; empty fields are skipped. */
 export default function OperatorDetails() {
   const rows = [
     ['Upravljavec', OPERATOR.name],
@@ -8,14 +8,16 @@ export default function OperatorDetails() {
     ['Davčna številka', OPERATOR.taxNumber],
   ].filter(([, value]) => value);
   return (
-    <>
-      {rows.map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}
+    <p>
+      {rows.map(([label, value]) => (
+        <span key={label} className="block"><strong>{label}:</strong> {value}</span>
+      ))}
       {OPERATOR.email && (
-        <p>
+        <span className="block">
           <strong>E-pošta:</strong>{' '}
           <a href={`mailto:${OPERATOR.email}`} className="text-rp-accent hover:underline">{OPERATOR.email}</a>
-        </p>
+        </span>
       )}
-    </>
+    </p>
   );
 }

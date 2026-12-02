@@ -27,16 +27,21 @@ const featureMessages = {
 
   /* ── Consent ──────────────────────────────────────────────────────────── */
   'Starost': ['Age', 'Alter', 'Età', 'Dob'],
-  'Star sem 15 let ali več': ['I am 15 or older', 'Ich bin 15 oder älter', 'Ho 15 anni o più', 'Imam 15 ili više godina'],
-  'Mlajši sem od 15 let': ['I am under 15', 'Ich bin jünger als 15', 'Ho meno di 15 anni', 'Mlađi sam od 15 godina'],
-  'Starš ali skrbnik je prebral pravilnik o zasebnosti in se strinja, da uporabljam Scribe.': ['A parent or guardian has read the privacy policy and agrees that I use Scribe.', 'Ein Elternteil oder Erziehungsberechtigter hat die Datenschutzerklärung gelesen und ist einverstanden, dass ich Scribe nutze.', 'Un genitore o tutore ha letto l’informativa sulla privacy ed è d’accordo che io usi Scribe.', 'Roditelj ili skrbnik pročitao je pravila privatnosti i slaže se da koristim Scribe.'],
-  'Prebral sem': ['I have read the', 'Ich habe die', 'Ho letto l’', 'Pročitao sam'],
-  'pravilnik o zasebnosti': ['privacy policy', 'Datenschutzerklärung', 'informativa sulla privacy', 'pravila privatnosti'],
-  'in se z njim strinjam.': ['and I agree to it.', 'gelesen und stimme ihr zu.', 'e la accetto.', 'i slažem se s njima.'],
+  'Imam 15 let ali več': ['I am 15 or older', 'Ich bin 15 oder älter', 'Ho 15 anni o più', 'Imam 15 ili više godina'],
+  'Imam manj kot 15 let': ['I am under 15', 'Ich bin jünger als 15', 'Ho meno di 15 anni', 'Imam manje od 15 godina'],
+  'Moj starš ali skrbnik pozna pravilnik o zasebnosti in se strinja, da uporabljam Scribe.': ['A parent or guardian has read the privacy policy and agrees that I use Scribe.', 'Ein Elternteil oder Erziehungsberechtigter hat die Datenschutzerklärung gelesen und ist einverstanden, dass ich Scribe nutze.', 'Un genitore o tutore ha letto l’informativa sulla privacy ed è d’accordo che io usi Scribe.', 'Roditelj ili skrbnik pročitao je pravila privatnosti i slaže se da koristim Scribe.'],
+  'Strinjam se s': ['I agree to the', 'Ich stimme der', 'Accetto l’', 'Slažem se s'],
+  'pravilnikom o zasebnosti': ['privacy policy', 'Datenschutzerklärung zu', 'informativa sulla privacy', 'pravilima privatnosti'],
   'Še en korak': ['One more step', 'Noch ein Schritt', 'Ancora un passo', 'Još jedan korak'],
   'Preden nadaljuješ, potrdi starost in pravilnik o zasebnosti.': ['Before you continue, confirm your age and the privacy policy.', 'Bevor du weitermachst, bestätige dein Alter und die Datenschutzerklärung.', 'Prima di continuare, conferma la tua età e l’informativa sulla privacy.', 'Prije nastavka potvrdi dob i pravila privatnosti.'],
   'Nadaljuj': ['Continue', 'Weiter', 'Continua', 'Nastavi'],
   'Shranjujem …': ['Saving…', 'Speichere…', 'Salvo…', 'Spremam…'],
+  'Zapiski iz PDF in Worda': ['Notes from PDF and Word', 'Notizen aus PDF und Word', 'Appunti da PDF e Word', 'Bilješke iz PDF-a i Worda'],
+  'Naložiš snov, AI na tvoji napravi iz nje naredi zapiske. Datoteka se nikamor ne pošlje.': ['Upload the material and AI on your device turns it into notes. The file is never sent anywhere.', 'Lade den Stoff hoch, und die KI auf deinem Gerät macht Notizen daraus. Die Datei wird nirgendwohin gesendet.', 'Carichi il materiale e l’IA sul tuo dispositivo ne ricava appunti. Il file non viene inviato da nessuna parte.', 'Učitaš gradivo, a AI na tvom uređaju od njega napravi bilješke. Datoteka se nikamo ne šalje.'],
+  'Asistent za učenje': ['Study assistant', 'Lernassistent', 'Assistente di studio', 'Asistent za učenje'],
+  'Vprašaš za razlago ali kviz. Model teče v brskalniku, brez računa in brez plačila.': ['Ask for an explanation or a quiz. The model runs in your browser, with no account and no payment.', 'Frag nach einer Erklärung oder einem Quiz. Das Modell läuft im Browser, ohne Konto und kostenlos.', 'Chiedi una spiegazione o un quiz. Il modello funziona nel browser, senza account e senza pagare.', 'Pitaš za objašnjenje ili kviz. Model radi u pregledniku, bez računa i bez plaćanja.'],
+  'Ali AI pošlje moje datoteke kam?': ['Does the AI send my files anywhere?', 'Schickt die KI meine Dateien irgendwohin?', 'L’IA invia i miei file da qualche parte?', 'Šalje li AI moje datoteke negdje?'],
+  'Ne. Datoteka se prebere v brskalniku in model teče na tvoji napravi. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.': ['No. The file is read in your browser and the model runs on your device. Only a note you save yourself is stored. AI can be wrong, so check your notes.', 'Nein. Die Datei wird im Browser gelesen und das Modell läuft auf deinem Gerät. Gespeichert wird nur eine Notiz, die du selbst speicherst. KI kann sich irren, prüfe deine Notizen.', 'No. Il file viene letto nel browser e il modello funziona sul tuo dispositivo. Si salva solo l’appunto che salvi tu. L’IA può sbagliare, quindi controlla gli appunti.', 'Ne. Datoteka se čita u pregledniku, a model radi na tvom uređaju. Sprema se samo bilješka koju sam spremiš. AI može pogriješiti, pa provjeri bilješke.'],
   'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
 
   /* ── Form validation (replaces the browser's own messages) ───────────── */

@@ -15,8 +15,8 @@ describe('app smoke', () => {
     render(<App />);
     expect(await screen.findByLabelText('Ime')).toHaveAttribute('autocomplete', 'given-name');
     expect(screen.getByLabelText('Geslo')).not.toHaveAttribute('placeholder');
-    expect(screen.getByRole('radio', { name: 'Mlajši sem od 15 let' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'pravilnik o zasebnosti' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Imam manj kot 15 let' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'pravilnikom o zasebnosti' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Pokaži geslo' })).toHaveLength(2);
   });
 });

@@ -31,7 +31,7 @@ export default function ConsentFields({ value, onChange }) {
       <fieldset>
         <legend className="field-label">{t('Starost')}</legend>
         <div className="grid gap-2">
-          {[['15plus', t('Star sem 15 let ali več')], ['under15', t('Mlajši sem od 15 let')]].map(([id, label]) => (
+          {[['15plus', t('Imam 15 let ali več')], ['under15', t('Imam manj kot 15 let')]].map(([id, label]) => (
             <label key={id} className="flex items-center gap-3 text-body text-rp-text">
               <input
                 type="radio"
@@ -51,16 +51,15 @@ export default function ConsentFields({ value, onChange }) {
       {value.ageGroup === 'under15' && (
         <label className="flex items-start gap-3 text-body text-rp-text">
           <input type="checkbox" required checked={value.parental} onChange={(event) => set({ parental: event.target.checked })} className="check-control mt-0.5" />
-          <span>{t('Starš ali skrbnik je prebral pravilnik o zasebnosti in se strinja, da uporabljam Scribe.')}</span>
+          <span>{t('Moj starš ali skrbnik pozna pravilnik o zasebnosti in se strinja, da uporabljam Scribe.')}</span>
         </label>
       )}
 
       <label className="flex items-start gap-3 text-body text-rp-text">
         <input type="checkbox" required checked={value.terms} onChange={(event) => set({ terms: event.target.checked })} className="check-control mt-0.5" />
         <span>
-          {t('Prebral sem')}{' '}
-          <Link to="/pravilnik-o-zasebnosti" target="_blank" className="text-rp-accent underline underline-offset-2">{t('pravilnik o zasebnosti')}</Link>{' '}
-          {t('in se z njim strinjam.')}
+          {t('Strinjam se s')}{' '}
+          <Link to="/pravilnik-o-zasebnosti" target="_blank" className="text-rp-accent underline underline-offset-2">{t('pravilnikom o zasebnosti')}</Link>.
         </span>
       </label>
     </div>

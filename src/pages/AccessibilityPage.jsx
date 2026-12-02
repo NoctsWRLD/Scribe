@@ -1,5 +1,6 @@
 import LegalProse from '../components/LegalProse';
 import SiteShell from '../components/SiteShell';
+import { OPERATOR } from '../config';
 import { useSeo } from '../hooks/useSeo';
 
 export default function AccessibilityPage() {
@@ -15,7 +16,6 @@ export default function AccessibilityPage() {
         title="Dostopnost"
         intro="Scribe je zasnovan tako, da ga lahko uporablja vsak dijak, dijakinja in študent — tudi z bralnikom zaslona, tipkovnico ali povečano sliko."
         updated="22. oktober 2026"
-        note="TODO(vsebina): Ta izjava še ni bila pregledana po standardu WCAG 2.2 AA. Pred objavo jo preveri strokovnjak za dostopnost."
       >
         <h2>Cilj</h2>
         <p>
@@ -40,12 +40,13 @@ export default function AccessibilityPage() {
         <h2>Znane omejitve</h2>
         <ul>
           <li>Ime šole in e-poštni naslov v klepetu se prikazujeta kot besedilo, ki bralnik zaslona prebere v celoti.</li>
-          <li>Uvoz urnika iz slike uporablja prepoznavanje besedila v brskalniku; rezultat je odvisen od kakovosti fotografije in ni preverjen s strani uporabnika.</li>
+          <li>Izjave še ni pregledal zunanji strokovnjak za dostopnost; preverjena je bila s samodejnimi testi in ročno s tipkovnico.</li>
+          <li>Zapiske in odgovore asistenta ustvari jezikovni model; besedilo se izpisuje sproti, zato ga bralnik zaslona lahko prebere v delih.</li>
         </ul>
 
         <h2>Kako sporočiti težavo</h2>
         <p>
-          TODO(vsebina): Kontaktna e-pošta za prijavo težav z dostopnostjo še ni določena.
+          Težavo z dostopnostjo sporoči na <a href={`mailto:${OPERATOR.email}`} className="text-rp-accent hover:underline">{OPERATOR.email}</a>.
         </p>
       </LegalProse>
     </SiteShell>
