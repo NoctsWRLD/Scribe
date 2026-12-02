@@ -45,7 +45,7 @@ export function useLocalModel() {
 }
 
 export default function ModelPicker({ model, id = 'model-picker' }) {
-  const { t } = useI18n();
+  const { t, localeTag } = useI18n();
   const current = model.models.find((item) => item.id === model.modelId);
 
   if (!model.supported) {
@@ -67,7 +67,7 @@ export default function ModelPicker({ model, id = 'model-picker' }) {
         className="field"
       >
         {model.models.map((item) => (
-          <option key={item.id} value={item.id}>{item.name}</option>
+          <option key={item.id} value={item.id}>{`${item.name} · ${(item.memoryMB / 1000).toLocaleString(localeTag, { maximumFractionDigits: 1 })} GB`}</option>
         ))}
       </Select>
       {model.status === 'loading' ? (
@@ -78,7 +78,7 @@ export default function ModelPicker({ model, id = 'model-picker' }) {
           </p>
         </div>
       ) : model.status === 'error' ? (
-        <p className="text-small text-rp-danger" role="alert">{t('Modela ni bilo mogoče naložiti. Preveri povezavo ali izberi manjši model.')}</p>
+        <p className="text-small text-rp-danger" role="alert">{t('Modela ni bilo mogoče naložiti, verjetno je zmanjkalo pomnilnika grafične kartice. Osveži stran in izberi manjši model.')}</p>
       ) : (
         <p className="text-small text-rp-muted">
           {model.status === 'ready'

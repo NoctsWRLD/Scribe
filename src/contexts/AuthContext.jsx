@@ -41,14 +41,16 @@ export function AuthProvider({ children }) {
     const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
     const result = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(result.user, { displayName });
+    const { createUserProfile, saveConsent } = await import('../services/profileService');
     try {
-      const { createUserProfile } = await import('../services/profileService');
       // `result` is a UserCredential; the uid lives on its user.
       await createUserProfile(result.user.uid, { displayName, email, consent });
-    } catch (error) {
-      // The account exists even when the profile write fails; the profile is
-      // created the next time the account is opened.
-      console.error('Ustvarjanje profila ni uspelo:', error);
+    } catch {
+      // The sign-in listener created the profile first, so this overwrite was
+      // refused; the consent ticked here must still be stored.
+      if (consent) {
+        await saveConsent(result.user.uid, consent).catch((error) => console.error('Soglasje ni shranjeno:', error));
+      }
     }
     return result;
   }
