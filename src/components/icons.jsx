@@ -112,6 +112,32 @@ export function EyeOffIcon({ className }) {
   );
 }
 
+export function KeyIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <circle cx="8" cy="15" r="4" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M11 12l9-9m-4 4 2 2m-5 1 2 2" />
+    </svg>
+  );
+}
+
+export function ChipIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <rect x="6" y="6" width="12" height="12" rx="1" />
+      <path strokeLinecap="round" d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z" />
+    </svg>
+  );
+}
+
+export function SendIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 12 20 4l-6 16-3-7-7-1Z" />
+    </svg>
+  );
+}
+
 export function ChevronDownIcon({ className }) {
   return (
     <svg {...base(className, 2.2)}>

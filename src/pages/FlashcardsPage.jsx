@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
-import { useFlashcards } from '../hooks/useStudy';
+import { useFlashcards, useNotes } from '../hooks/useStudy';
+import NoteCardsModal from '../components/NoteCardsModal';
 import FlashcardModal from '../components/FlashcardModal';
 import Select from '../components/Select';
 import Skeleton from '../components/Skeleton';
@@ -24,7 +25,12 @@ export default function FlashcardsPage() {
   const navigate = useNavigate();
   const { t, tn } = useI18n();
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
-  const { cards, loading, error, addCard, updateCard, deleteCard } = useFlashcards();
+  const { cards, loading, error, addCard, addCards, updateCard, deleteCard } = useFlashcards();
+  const { notes } = useNotes();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // /flashcards?note=<id> (from a note) opens the generator on that note.
+  const fromNote = searchParams.get('note');
+  const [aiOpen, setAiOpen] = useState(Boolean(fromNote));
   const [deckId, setDeckId] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editCard, setEditCard] = useState(null);
@@ -47,6 +53,13 @@ export default function FlashcardsPage() {
     }
     setEditCard(null);
     setModalOpen(true);
+  }
+
+  const noteTitle = (id) => (id ? notes.find((note) => note.id === id)?.title : null);
+
+  function closeAi() {
+    setAiOpen(false);
+    if (fromNote) setSearchParams({}, { replace: true });
   }
 
   function startStudy() {
@@ -93,6 +106,9 @@ export default function FlashcardsPage() {
               {t('Začni ponavljanje')}
             </button>
             <button type="button" onClick={openNew} className="btn">{t('Nova kartica')}</button>
+            {notes.length > 0 && (
+              <button type="button" onClick={() => setAiOpen(true)} className="btn">{t('Kartice iz zapiska')}</button>
+            )}
           </div>
         )}
       </section>
@@ -118,7 +134,7 @@ export default function FlashcardsPage() {
           {/* No card: the question is set on the page, the answer opens
               under it on a hairline. */}
           <div className="mt-8 min-h-48">
-            <p className="text-small text-rp-muted">{activeSubject?.name}</p>
+            <p className="text-small text-rp-muted">{[activeSubject?.name, noteTitle(card.noteId)].filter(Boolean).join(' · ')}</p>
             <p className="font-display mt-1 text-2xl font-bold leading-snug text-rp-text sm:text-3xl">{card.front}</p>
             {revealed ? (
               <p className="mt-6 whitespace-pre-wrap border-t border-rp-line pt-4 text-lg leading-relaxed text-rp-text" aria-live="polite">
@@ -167,6 +183,9 @@ export default function FlashcardsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-body font-semibold text-rp-text">{deckCard.front}</p>
                     <p className="mt-0.5 line-clamp-2 text-small text-rp-muted">{deckCard.back}</p>
+                    {noteTitle(deckCard.noteId) && (
+                      <p className="mt-1 text-small text-rp-muted">{t('Iz zapiska: {title}', { title: noteTitle(deckCard.noteId) })}</p>
+                    )}
                   </div>
                   <span className={`mt-0.5 shrink-0 text-small font-semibold ${deckCard.known ? 'text-rp-success' : 'text-rp-muted'}`}>
                     {deckCard.known ? t('Znaš') : t('Učiš se')}
@@ -195,6 +214,20 @@ export default function FlashcardsPage() {
           )}
         </section>
       )}
+
+      <NoteCardsModal
+        isOpen={aiOpen && notes.length > 0 && subjects.length > 0}
+        onClose={closeAi}
+        notes={notes}
+        subjects={subjects}
+        defaultNoteId={fromNote}
+        addCards={async (list) => {
+          const ok = await addCards(list);
+          if (ok) setDeckId(list[0].subjectId);
+          return ok;
+        }}
+        onManual={() => { closeAi(); openNew(); }}
+      />
 
       <FlashcardModal
         isOpen={modalOpen}

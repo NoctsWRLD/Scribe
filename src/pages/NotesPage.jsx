@@ -7,7 +7,8 @@ import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
-import { BookIcon, TrashIcon } from '../components/icons';
+import { BookIcon, EditIcon, TrashIcon } from '../components/icons';
+import { Link } from 'react-router-dom';
 import { ACCEPTED_FILES, extractText } from '../utils/extractText';
 import { chunkText } from '../services/localModel';
 import { aiError, ask } from '../services/aiProviders';
@@ -46,6 +47,7 @@ export default function NotesPage() {
   const [working, setWorking] = useState('');
   const [message, setMessage] = useState(null);
   const [openNote, setOpenNote] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   async function handleFile(event) {
     const file = event.target.files?.[0];
@@ -114,7 +116,13 @@ export default function NotesPage() {
     const content = openNote.content.trim().slice(0, MAX_NOTE_LENGTH);
     if (!title || !content) return;
     await updateNote(openNote.id, { title, subjectId: openNote.subjectId || '', content });
-    setOpenNote(null);
+    setOpenNote({ ...openNote, title, content });
+    setEditing(false);
+  }
+
+  function showNote(note) {
+    setEditing(false);
+    setOpenNote(note ? { ...note } : null);
   }
 
   const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name;
@@ -201,7 +209,7 @@ export default function NotesPage() {
           <ul className="ledger">
             {notes.map((note) => (
               <li key={note.id} className="ledger-row flex items-center gap-2">
-                <button type="button" onClick={() => setOpenNote({ ...note })} className="min-w-0 flex-1 py-3 text-left">
+                <button type="button" onClick={() => showNote(note)} className="min-w-0 flex-1 py-3 text-left">
                   <span className="block truncate text-body font-semibold text-rp-text">{note.title}</span>
                   <span className="block truncate text-small text-rp-muted">
                     {[subjectName(note.subjectId), note.createdAt?.toDate && formatDate(getSlovenianDateKey(note.createdAt.toDate()), { day: 'numeric', month: 'short' }, localeTag)].filter(Boolean).join(' · ')}
@@ -221,19 +229,32 @@ export default function NotesPage() {
         )}
       </section>
 
+      {/* A note opens for reading; editing is one deliberate step away. */}
       <Modal
         isOpen={Boolean(openNote)}
-        onClose={() => setOpenNote(null)}
-        title={t('Zapisek')}
+        onClose={() => showNote(null)}
+        title={editing ? t('Uredi zapisek') : openNote?.title}
+        description={!editing && openNote ? subjectName(openNote.subjectId) : undefined}
         size="lg"
-        footer={(
+        footer={editing ? (
           <>
-            <button type="button" onClick={() => setOpenNote(null)} className="btn">{t('Prekliči')}</button>
+            <button type="button" onClick={() => showNote(notes.find((note) => note.id === openNote.id))} className="btn">{t('Prekliči')}</button>
             <button type="submit" form="note-form" className="btn btn-primary">{t('Shrani spremembe')}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => showNote(null)} className="btn btn-link mr-auto">{t('Zapri')}</button>
+            <Link to={`/flashcards?note=${openNote?.id}`} className="btn">{t('Naredi kartice')}</Link>
+            <button type="button" onClick={() => setEditing(true)} className="btn btn-primary">
+              <EditIcon className="h-4 w-4" />{t('Uredi')}
+            </button>
           </>
         )}
       >
-        {openNote && (
+        {openNote && !editing && (
+          <div className="whitespace-pre-wrap text-body leading-relaxed text-rp-text">{openNote.content}</div>
+        )}
+        {openNote && editing && (
           <form id="note-form" onSubmit={saveOpenNote} className="grid gap-4">
             <div>
               <label className="field-label" htmlFor="note-title">{t('Naslov')}</label>

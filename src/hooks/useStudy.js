@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   collection, query, where,
-  onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+  onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebaseDb';
 import { useAuth } from '../contexts/AuthContext';
@@ -88,7 +88,7 @@ export function useScheduleEvents() {
   return { events, loading, error, addEvent, updateEvent, deleteEvent };
 }
 
-/* Kartice: { subjectId, front, back, known, uid, createdAt } */
+/* Kartice: { subjectId, front, back, known, uid, createdAt, noteId? } */
 export function useFlashcards() {
   const { currentUser } = useAuth();
   const { items: rawCards, loading, error } = useUserCollection('flashcards');
@@ -111,7 +111,18 @@ export function useFlashcards() {
     try { await deleteDoc(doc(db, 'flashcards', id)); }
     catch (err) { reportWriteError('Deleting card', err); }
   }
-  return { cards, loading, error, addCard, updateCard, deleteCard };
+  /** Several cards at once (from a note): all are written, or none. */
+  async function addCards(list) {
+    try {
+      const batch = writeBatch(db);
+      for (const data of list) {
+        batch.set(doc(collection(db, 'flashcards')), { ...data, known: false, uid: currentUser.uid, createdAt: serverTimestamp() });
+      }
+      await batch.commit();
+      return true;
+    } catch (err) { reportWriteError('Adding cards', err); return false; }
+  }
+  return { cards, loading, error, addCard, addCards, updateCard, deleteCard };
 }
 
 /* Fokus: { minutes, mode: 'focus'|'break', day: 'YYYY-MM-DD', uid, createdAt } */

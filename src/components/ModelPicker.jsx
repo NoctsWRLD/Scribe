@@ -48,8 +48,16 @@ export function useLocalModel() {
     }
   }
 
+  // Where the answers come from, in a few words: shown under the assistant's name.
+  const kind = activeId === 'gemini' ? 'gemini' : activeId === 'custom' ? 'custom' : 'device';
+  const label = kind === 'gemini' ? 'Gemini'
+    : kind === 'custom' ? keyConfig?.model
+      : localModels.find((model) => model.id === activeId)?.name;
+
   return {
     modelId: activeId,
+    kind,
+    label,
     localModels,
     keyConfig,
     choose,

@@ -309,7 +309,7 @@ service cloud.firestore {
     match /flashcards/{cardId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt', 'noteId'])
         && request.resource.data.keys().hasAll(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.subjectId is string
@@ -322,11 +322,13 @@ service cloud.firestore {
         && request.resource.data.back.size() > 0
         && request.resource.data.back.size() <= 1000
         && request.resource.data.known == false
+        // A card made from a note remembers it; the note may later be deleted.
+        && (!('noteId' in request.resource.data) || (request.resource.data.noteId is string && request.resource.data.noteId.size() <= 64))
         && request.resource.data.createdAt == request.time;
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt', 'noteId'])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subjectId', 'front', 'back', 'known'])
         && request.resource.data.subjectId is string
         && request.resource.data.subjectId.size() > 0
