@@ -59,7 +59,7 @@ export default function WeekFocus() {
         {days.map((day) => (
           <li
             key={day.key}
-            className={`flex-1 text-center text-[11px] leading-4 ${day.isToday ? 'font-semibold text-rp-accent' : 'text-rp-muted'}`}
+            className={`flex-1 text-center text-caption ${day.isToday ? 'font-semibold text-rp-accent' : 'text-rp-muted'}`}
           >
             {formatDate(day.key, { weekday: 'short' }, localeTag)}
           </li>

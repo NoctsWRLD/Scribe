@@ -99,7 +99,7 @@ export default function SchedulePage() {
           aria-label={kind === 'exam' ? `${t('Preverjanje')}: ${label}` : label}
         >
           <span className={`block truncate font-semibold text-rp-text ${compact ? 'text-[12px] leading-tight' : 'text-body'}`}>{label}</span>
-          <span className={`block truncate text-rp-muted ${compact ? 'text-[11px]' : 'text-small'}`}>
+          <span className={`block truncate text-rp-muted ${compact ? 'text-caption' : 'text-small'}`}>
             {kind === 'task' ? subject?.name : kind === 'exam' ? `${t('Preverjanje')}${subject ? ` · ${subject.name}` : ''}` : `${t('Dogodek')}${item.startTime ? ` · ${item.startTime}` : ''}`}
           </span>
         </button>
@@ -153,7 +153,7 @@ export default function SchedulePage() {
                 <div className={`border-b px-2 py-2 ${isToday ? 'border-rp-accent' : 'border-rp-line'}`}>
                   <div className="flex items-center justify-between gap-1">
                     <div>
-                      <p className={`text-[11px] font-semibold ${isToday ? 'text-rp-accent' : 'text-rp-muted'}`}>{formatDate(day, { weekday: 'short' }, localeTag)}</p>
+                      <p className={`text-caption font-semibold ${isToday ? 'text-rp-accent' : 'text-rp-muted'}`}>{formatDate(day, { weekday: 'short' }, localeTag)}</p>
                       <p className={`tnum text-subtitle ${isToday ? 'text-rp-accent' : 'text-rp-text'}`}>{formatDate(day, { day: 'numeric' }, localeTag)}</p>
                     </div>
                     <button type="button" onClick={() => addEventOn(day)} aria-label={t('Dodaj dogodek za {day}', { day: formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' }, localeTag) })} className="btn btn-icon border-transparent bg-transparent text-rp-muted">

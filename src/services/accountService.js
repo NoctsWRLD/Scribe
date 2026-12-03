@@ -8,6 +8,7 @@
  */
 import {
   addDoc,
+  arrayRemove,
   collection,
   deleteDoc,
   doc,
@@ -15,6 +16,7 @@ import {
   getDocs,
   query,
   serverTimestamp,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -31,7 +33,7 @@ import { db } from '../firebaseDb';
 import { validatePassword } from '../utils/password';
 
 /** Collections that belong to one account and are deleted with it. */
-const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades'];
+const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades', 'plans'];
 
 /** Confirm the current password before a sensitive change. */
 export async function reauthenticate(user, password) {
@@ -202,6 +204,19 @@ export async function deleteAccountData(uid, chatIds = []) {
     const snapshot = await getDocs(query(collection(db, name), where('uid', '==', uid)));
     await Promise.all(snapshot.docs.map((document) => deleteDoc(document.ref)));
   }
+
+  // Classes: an owned class goes with all its posts; elsewhere only this
+  // account's posts and its membership are removed.
+  const classes = await getDocs(query(collection(db, 'classes'), where('members', 'array-contains', uid)));
+  for (const item of classes.docs) {
+    const owner = item.data().ownerUid === uid;
+    const posts = await getDocs(collection(db, 'classes', item.id, 'items'));
+    await Promise.all(posts.docs.filter((post) => owner || post.data().authorUid === uid).map((post) => deleteDoc(post.ref)));
+    await (owner ? deleteDoc(item.ref) : updateDoc(item.ref, { members: arrayRemove(uid) }));
+  }
+
+  const duels = await getDocs(query(collection(db, 'duels'), where('hostUid', '==', uid)));
+  await Promise.all(duels.docs.map((document) => deleteDoc(document.ref)));
 
   const outgoing = await getDocs(
     query(collection(db, 'friendRequests'), where('fromUid', '==', uid)),

@@ -31,7 +31,7 @@ export default function StudyRail({ segments, label, caption, className = '' }) 
         {segments.map((segment) => (
           <li
             key={segment.key}
-            className={`flex-1 truncate text-center text-[11px] leading-4 ${
+            className={`flex-1 truncate text-center text-caption ${
               segment.today
                 ? 'font-semibold text-rp-accent'
                 : segment.value > 0

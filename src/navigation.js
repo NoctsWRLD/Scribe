@@ -5,6 +5,7 @@ export const PRIMARY_LINKS = [
 ];
 
 export const STUDY_LINKS = [
+  { to: '/plan', label: 'Načrt', icon: 'route' },
   { to: '/subjects', label: 'Predmeti', icon: 'book' },
   { to: '/exams', label: 'Preverjanja', icon: 'exam' },
   { to: '/grades', label: 'Ocene', icon: 'grade' },
@@ -16,6 +17,8 @@ export const STUDY_LINKS = [
 ];
 
 export const COMMUNITY_LINKS = [
+  { to: '/classes', label: 'Razred', icon: 'school' },
+  { to: '/duels', label: 'Dvoboj', icon: 'bolt' },
   { to: '/chat', label: 'Klepet', icon: 'chat' },
   { to: '/friends', label: 'Prijatelji', icon: 'users' },
 ];

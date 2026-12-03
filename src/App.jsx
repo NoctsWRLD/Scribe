@@ -33,6 +33,9 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotesPage = lazy(() => import('./pages/NotesPage'));
 const AssistantPage = lazy(() => import('./pages/AssistantPage'));
 const GradesPage = lazy(() => import('./pages/GradesPage'));
+const PlanPage = lazy(() => import('./pages/PlanPage'));
+const ClassesPage = lazy(() => import('./pages/ClassesPage'));
+const DuelsPage = lazy(() => import('./pages/DuelsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageFallback() {
@@ -93,6 +96,9 @@ export default function App() {
                 <Route path="/notes" element={<Protected><NotesPage /></Protected>} />
                 <Route path="/assistant" element={<Protected><AssistantPage /></Protected>} />
                 <Route path="/grades" element={<Protected><GradesPage /></Protected>} />
+                <Route path="/plan" element={<Protected><PlanPage /></Protected>} />
+                <Route path="/classes" element={<Protected><ClassesPage /></Protected>} />
+                <Route path="/duels" element={<Protected><DuelsPage /></Protected>} />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>

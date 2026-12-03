@@ -4,9 +4,19 @@ import { daysBetweenDateKeys } from '../utils/dates';
 import { useI18n } from '../i18n';
 
 /** "Kaj zdaj?": the most urgent things to study, each one click from starting. */
-export default function StudyNext({ tasks, exams, cards, subjects, today }) {
+export default function StudyNext({ tasks, exams, cards, subjects, today, plan }) {
   const { t, tn } = useI18n();
   const items = studyNext({ tasks, exams, cards, today });
+  // Today's blocks from the study plan come first: the plan already weighed everything else.
+  const todayPlan = plan?.days?.find((day) => day.date === today);
+  const planLeft = todayPlan?.items.filter((item) => !item.done) || [];
+  const planRow = planLeft.length ? {
+    key: 'plan',
+    title: t('Današnji načrt'),
+    meta: [t('Še {left} od {total}', { left: planLeft.length, total: todayPlan.items.length }), t('{count} min', { count: planLeft.reduce((sum, item) => sum + item.minutes, 0) })],
+    to: '/plan',
+    action: t('Odpri'),
+  } : null;
   const dayForms = { one: t('dan'), two: t('dneva'), few: t('dnevi'), other: t('dni') };
   const cardForms = { one: t('kartica'), two: t('kartici'), few: t('kartice'), other: t('kartic') };
   const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name;
@@ -51,11 +61,11 @@ export default function StudyNext({ tasks, exams, cards, subjects, today }) {
   return (
     <section aria-labelledby="next-heading">
       <h2 id="next-heading" className="mb-3 text-title text-rp-text">{t('Kaj zdaj?')}</h2>
-      {items.length === 0 ? (
+      {items.length === 0 && !planRow ? (
         <p className="border-t border-rp-line py-4 text-body text-rp-muted">{t('Vse nujno je narejeno. Dodaj novo nalogo ali se uči naprej.')}</p>
       ) : (
         <ol className="ledger">
-          {items.map(row).map((item, position) => (
+          {[...(planRow ? [planRow] : []), ...items.map(row)].map((item, position) => (
             <li key={item.key} className="ledger-row flex items-center gap-3 py-3">
               <span className="mono w-5 shrink-0 text-small text-rp-muted" aria-hidden="true">{position + 1}</span>
               <span className="min-w-0 flex-1">

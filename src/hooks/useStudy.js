@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { alertDialog } from '../components/Dialogs';
 import {
   collection, query, where,
-  onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch,
+  onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, writeBatch, setDoc,
 } from 'firebase/firestore';
 import { db } from '../firebaseDb';
 import { useAuth } from '../contexts/AuthContext';
@@ -192,4 +192,43 @@ export function useGrades() {
     catch (err) { reportWriteError('Deleting grade', err); }
   }
   return { grades, loading, error, addGrade, deleteGrade };
+}
+
+/* Učni načrt: plans/{uid} = { uid, days: [{ date, items: [{ subject, kind, minutes, text, done }] }], minutesPerDay, updatedAt } */
+export function usePlan() {
+  const { currentUser } = useAuth();
+  const [plan, setPlan] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!currentUser) return undefined;
+    return onSnapshot(
+      doc(db, 'plans', currentUser.uid),
+      (snapshot) => {
+        setPlan(snapshot.exists() ? snapshot.data() : null);
+        setLoading(false);
+      },
+      (err) => {
+        console.error('plan error:', err);
+        setLoading(false);
+      },
+    );
+  }, [currentUser]);
+
+  async function savePlan(days, minutesPerDay) {
+    try {
+      await setDoc(doc(db, 'plans', currentUser.uid), { uid: currentUser.uid, days, minutesPerDay, updatedAt: serverTimestamp() });
+      return true;
+    } catch (err) { reportWriteError('Saving plan', err); return false; }
+  }
+
+  async function toggleItem(date, index) {
+    const days = plan.days.map((day) => (day.date !== date ? day : {
+      ...day,
+      items: day.items.map((item, position) => (position === index ? { ...item, done: !item.done } : item)),
+    }));
+    await savePlan(days, plan.minutesPerDay);
+  }
+
+  return { plan, loading, savePlan, toggleItem };
 }

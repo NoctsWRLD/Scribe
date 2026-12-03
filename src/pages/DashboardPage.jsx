@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import ErrorState from '../components/ErrorState';
-import { useExams, useFlashcards } from '../hooks/useStudy';
+import { useExams, useFlashcards, usePlan } from '../hooks/useStudy';
 import StudyNext from '../components/StudyNext';
 import { dueCards as cardsDue } from '../utils/review';
 import TaskLedger from '../components/TaskLedger';
@@ -31,6 +31,7 @@ export default function DashboardPage() {
   const { tasks, loading: tasksLoading, error: tasksError, addTask, updateTask, deleteTask, setTasksCompleted } = useTasks();
   const { cards } = useFlashcards();
   const { exams } = useExams();
+  const { plan } = usePlan();
   const [modalOpen, setModalOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
 
@@ -129,7 +130,7 @@ export default function DashboardPage() {
       </section>
 
       {!subjectsLoading && subjects.length > 0 && !tasksLoading && (
-        <StudyNext tasks={tasks} exams={exams} cards={cards} subjects={subjects} today={today} />
+        <StudyNext tasks={tasks} exams={exams} cards={cards} subjects={subjects} today={today} plan={plan} />
       )}
 
       {(tasksError || subjectsError) && (

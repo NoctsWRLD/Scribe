@@ -67,6 +67,17 @@ export default function PrivacyPage() {
           Shranijo se le zapiski, ki jih sam shraniš. Pogovor z asistentom se ne shranjuje in
           izgine, ko zapreš zavihek. AI se lahko zmoti: zapiske preveri z učbenikom ali učiteljem.
         </p>
+        <p>
+          Za učni načrt AI dobi povzetek: imena predmetov, naslove in datume preverjanj in nalog,
+          koliko kartic znaš in povprečje ocen po predmetih. Besedila zapiskov ne dobi.
+        </p>
+
+        <h2>Razred in dvoboj</h2>
+        <p>
+          V razredu člani vidijo ime razreda, imena drugih članov ter objavljene teste in naloge z
+          imenom avtorja. V dvoboju igralci vidijo tvoje ime in točke. Kdor ima kodo, lahko vidi ime
+          razreda oziroma dvoboja, zato kodo deli le s sošolci.
+        </p>
 
         <h2>Zakaj jih zbiramo in na kateri podlagi</h2>
         <p>
@@ -114,8 +125,10 @@ export default function PrivacyPage() {
           Podatki ostanejo v tvojem računu, dokler jih ne izbrišeš. Predmete, naloge,
           preverjanja, ocene, kartice in zapiske izbrišeš v aplikaciji. Svoj račun izbrišeš v
           Nastavitvah pod »Izbriši račun«: Scribe tedaj izbriše tvoje predmete, naloge,
-          preverjanja, ocene, kartice, urnik, zapiske, zapise fokusa, zahteve za prijateljstvo in tvoja
-          sporočila v klepetu ter odstrani tvoj račun. Tega ni mogoče razveljaviti.
+          preverjanja, ocene, kartice, urnik, zapiske, učni načrt, zapise fokusa, zahteve za
+          prijateljstvo, tvoja sporočila v klepetu, tvoje objave v razredih, razrede, ki si jih
+          ustvaril, in tvoje dvoboje, iz drugih razredov te odstrani, nato odstrani tvoj račun.
+          Tega ni mogoče razveljaviti. Dvoboj izbriše gostitelj, ko ga konča.
         </p>
 
         <h2>Tvoje pravice</h2>

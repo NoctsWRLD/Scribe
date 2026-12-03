@@ -37,7 +37,7 @@ function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete 
     <li className="ledger-row flex items-center gap-3 py-3 pr-1 sm:gap-4">
       <div className="w-11 shrink-0 text-center" aria-hidden="true">
         <p className="tnum text-xl font-bold leading-none text-rp-text">{formatDate(exam.date, { day: 'numeric' }, localeTag)}</p>
-        <p className="mt-1 text-[11px] text-rp-muted">{formatDate(exam.date, { month: 'short' }, localeTag)}</p>
+        <p className="mt-1 text-caption text-rp-muted">{formatDate(exam.date, { month: 'short' }, localeTag)}</p>
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-body font-semibold text-rp-text">{exam.title}</h3>

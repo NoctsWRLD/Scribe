@@ -17,8 +17,8 @@ The reference is a header-driven editorial portfolio: a thin top rule, an
 oversized headline, small mono labels, no decoration that is not typography.
 Scribe borrows that restraint and applies it to a school planner.
 
-- **One idea per screen.** A screen opens with an eyebrow, a Fraunces
-  headline, a short deck, then the work. No hero blocks, no stat-card rows,
+- **One idea per screen.** A screen opens with a Satoshi headline on the
+  margin rule, a short deck, then the work. No hero blocks, no stat-card rows,
   no ornamental illustration.
 - **The page is the surface.** Content sits directly on the canvas. Groups are
   separated by a `--rp-line` hairline and space. Menus, dialogs and popovers
@@ -87,7 +87,9 @@ retired face (Fraunces, Karla, JetBrains Mono, Geist…) reappears.
 
 **Scale** (`--text-*` in `src/index.css`): `display` 44–84px, `hero` 36–60px,
 `page` 32–48px, `title` 22px, `subtitle` 17px, `body` 15px, `small` 13px,
-`label` 11px. Body copy is capped at `62ch`; a paragraph wider than the
+`caption` 11px (plain: a month under a date, a time, a weekday) and `label`
+11px (letter-spaced, semi-bold: the eyebrow). Never write a pixel size in a
+class; if a role is missing, add a token. Body copy is capped at `62ch`; a paragraph wider than the
 measure is a bug.
 
 Homepage display type is allowed to be the loudest thing on the page. Inside
@@ -164,7 +166,7 @@ The logo is a **nib**: a flat vermilion tile with a fountain-pen nib cut in
 ink. It is drawn as one SVG in `components/Logo.jsx` from tokens, so it follows
 the theme. `public/scribe-logo.svg` and the raster icons are the same geometry
 at build-time colours. There is no gradient and no second mark; the wordmark is
-always set in Fraunces next to it.
+always set in Satoshi next to it.
 
 ## 8. Motion
 

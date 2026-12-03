@@ -334,3 +334,29 @@ export function LogOutIcon({ className }) {
     </svg>
   );
 }
+
+export function SchoolIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 9.5 12 5l9 4.5-9 4.5-9-4.5ZM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15" />
+    </svg>
+  );
+}
+
+export function BoltIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />
+    </svg>
+  );
+}
+
+export function RouteIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <circle cx="6" cy="18" r="2" />
+      <circle cx="18" cy="6" r="2" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 18h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+    </svg>
+  );
+}

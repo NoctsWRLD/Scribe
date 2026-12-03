@@ -496,6 +496,145 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function profileName() {
+      return get(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.displayName;
+    }
+
+    // A class (razred): the join code is the document id. Anyone who has the
+    // code may read the class to join it; listing only finds your own classes.
+    match /classes/{code} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'members', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'ownerUid', 'members', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.createdAt == request.time;
+      // Joining adds only yourself; leaving removes only yourself. The owner
+      // cannot leave, only delete the class.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members.size() <= 60
+        && (
+          (!(request.auth.uid in resource.data.members)
+            && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+            && request.resource.data.members.size() == resource.data.members.size() + 1)
+          || (request.auth.uid in resource.data.members
+            && request.auth.uid != resource.data.ownerUid
+            && request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet()))
+        );
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // A test or homework posted to a class, visible to its members only.
+    match /classes/{code}/items/{itemId} {
+      function isMember() {
+        return request.auth.uid in get(/databases/$(database)/documents/classes/$(code)).data.members;
+      }
+      allow read: if signedIn() && isMember();
+      allow create: if signedIn()
+        && isMember()
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'subject', 'date', 'authorUid', 'authorName', 'createdAt'])
+        && request.resource.data.keys().hasAll(['kind', 'title', 'subject', 'date', 'authorUid', 'authorName', 'createdAt'])
+        && request.resource.data.kind in ['exam', 'task']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.subject.size() <= 80
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName == profileName()
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && (
+        resource.data.authorUid == request.auth.uid
+        || get(/databases/$(database)/documents/classes/$(code)).data.ownerUid == request.auth.uid
+      );
+    }
+
+    // A live quiz duel: the code is the document id. The host writes the
+    // questions and the state; every player writes only their own score, one
+    // answer at a time, at most 200 points per answer.
+    match /duels/{code} {
+      function players() { return request.resource.data.players; }
+      function mine() { return request.resource.data.players[request.auth.uid]; }
+      function validEntry(entry) {
+        return entry is map
+          && entry.keys().hasOnly(['name', 'score', 'answered'])
+          && entry.name == profileName()
+          && entry.score is int
+          && entry.answered is int;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.hostUid == request.auth.uid;
+      allow create: if signedIn()
+        && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['hostUid', 'title', 'questions', 'state', 'startedAt', 'players', 'createdAt'])
+        && request.resource.data.keys().hasAll(['hostUid', 'title', 'questions', 'state', 'startedAt', 'players', 'createdAt'])
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() > 0
+        && request.resource.data.questions.size() <= 10
+        && request.resource.data.state == 'lobby'
+        && request.resource.data.startedAt == null
+        && players().keys().hasOnly([request.auth.uid])
+        && validEntry(mine())
+        && mine().score == 0
+        && mine().answered == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && (
+        // The host starts or ends the duel.
+        (resource.data.hostUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state', 'startedAt'])
+          && ((resource.data.state == 'lobby' && request.resource.data.state == 'playing' && request.resource.data.startedAt == request.time)
+            || (request.resource.data.state == 'done' && request.resource.data.startedAt == resource.data.startedAt)))
+        // A player joins the lobby, or records one answer.
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+          && players().diff(resource.data.players).affectedKeys().hasOnly([request.auth.uid])
+          && validEntry(mine())
+          && (
+            (!(request.auth.uid in resource.data.players)
+              && resource.data.state == 'lobby'
+              && players().size() <= 30
+              && mine().score == 0
+              && mine().answered == 0)
+            || (request.auth.uid in resource.data.players
+              && resource.data.state == 'playing'
+              && mine().answered == resource.data.players[request.auth.uid].answered + 1
+              && mine().answered <= resource.data.questions.size()
+              && mine().score >= resource.data.players[request.auth.uid].score
+              && mine().score <= resource.data.players[request.auth.uid].score + 200)
+          ))
+      );
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+    }
+
+    // The student's AI study plan: one document per account.
+    match /plans/{uid} {
+      // owns(uid) lets the app read a plan that does not exist yet; the second
+      // form lets account deletion find it with a query on the uid field.
+      allow read: if owns(uid) || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'days', 'minutesPerDay', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'days', 'minutesPerDay', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.days is list
+        && request.resource.data.days.size() <= 14
+        && request.resource.data.minutesPerDay in [20, 40, 60, 90]
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if owns(uid);
+    }
+
     // Unlisted collections stay private until explicit rules are added.
     match /{document=**} {
       allow read, write: if false;

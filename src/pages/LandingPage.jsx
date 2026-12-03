@@ -6,19 +6,20 @@ import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from '../config';
 import { addDaysToDateKey, formatDate, getSlovenianDateKey } from '../utils/dates';
 import { getWeekStart } from '../utils/rail';
 import { LOCALES } from '../i18n/locales';
-import { CalendarIcon, CardIcon, ClockIcon, ExamIcon, NoteIcon, SparkIcon, TaskIcon, UsersIcon } from '../components/icons';
+import { BoltIcon, CardIcon, CheckIcon, NoteIcon, RouteIcon, SchoolIcon, SparkIcon, TaskIcon } from '../components/icons';
 import { useI18n } from '../i18n';
 import { useSeo, useJsonLd } from '../hooks/useSeo';
 
+// Ordered by what students tell each other about: the shared class first, then the study tools.
 const FEATURES = [
-  { icon: TaskIcon, title: 'Naloge z roki', copy: 'Vsaka naloga ima predmet in rok. Označiš jih več hkrati in potrdiš z enim gumbom.' },
-  { icon: ExamIcon, title: 'Odštevanje do testa', copy: 'Vpišeš datum testa in vidiš, koliko dni ti ostane za učenje.' },
-  { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge, testi in dogodki po dnevih v koledarju, šolske ure pa v urniku.' },
-  { icon: CardIcon, title: 'Kartice za ponavljanje', copy: 'Vprašanje, odgovor na glas, preverba. Kar znaš, se umakne.' },
-  { icon: ClockIcon, title: 'Časovnik za fokus', copy: '25 minut za eno stvar. Vsaka končana seja se zapiše.' },
-  { icon: NoteIcon, title: 'Zapiski iz PDF in Worda', copy: 'Naložiš snov, Gemini pa iz nje naredi zapiske. Datoteka ostane v brskalniku, pošlje se le besedilo.' },
-  { icon: SparkIcon, title: 'Asistent za učenje', copy: 'Vprašaš za razlago ali kviz. Brezplačno, v vseh petih jezikih.' },
-  { icon: UsersIcon, title: 'Sošolci in klepet', copy: 'Dodaš jih s kodo in si pišete o predmetu ali zasebno.' },
+  { icon: SchoolIcon, title: 'Razred', copy: 'En sošolec objavi test ali nalogo, vsi jo vidijo in si jo z enim klikom dodajo k sebi.' },
+  { icon: RouteIcon, title: 'Učni načrt', copy: 'Gemini iz tvojih testov, ocen, kartic in urnika razporedi učenje po dnevih. Kar ostane, prestavi naprej.' },
+  { icon: CardIcon, title: 'Kartice, ki se vračajo', copy: 'Kar znaš, se vrne čez nekaj dni, kar ne, že jutri. Odgovor lahko tudi napišeš.' },
+  { icon: BoltIcon, title: 'Dvoboj', copy: 'Kviz v živo iz tvojih zapiskov. Sošolci se pridružijo s kodo, lestvica se osvežuje sproti.' },
+  { icon: NoteIcon, title: 'Zapiski iz snovi', copy: 'Iz PDF-ja, Worda ali fotografije table naredi Gemini kratke zapiske in test za vajo.' },
+  { icon: CheckIcon, title: 'Ocene', copy: 'Povprečje po predmetih in ocena, ki jo potrebuješ za 4 ali 5.' },
+  { icon: TaskIcon, title: 'Naloge in testi', copy: 'Vse z roki na enem mestu. Začetna stran pokaže, kaj je na vrsti zdaj.' },
+  { icon: SparkIcon, title: 'Asistent', copy: 'Razloži snov ali vodi matematiko korak za korakom, tudi s fotografije naloge.' },
 ];
 
 const STEPS = [
@@ -32,7 +33,8 @@ const FAQ = [
   ['Ali deluje za mojo šolo?', 'Da. Predmete in urnik vpišeš sam, zato Scribe deluje za osnovno, srednjo šolo ali fakulteto v kateri koli državi.'],
   ['V katerih jezikih je?', 'V slovenščini, angleščini, nemščini, italijanščini in hrvaščini. Jezik zamenjaš kadar koli.'],
   ['Ali deluje na telefonu?', 'Da. Odpreš ga v brskalniku ali ga namestiš na začetni zaslon telefona. Podatki so na vseh napravah isti.'],
-  ['Ali AI pošlje moje datoteke kam?', 'Ne. Datoteka se prebere v brskalniku. Njeno besedilo nato obdela Gemini v Googlu, ali model na tvoji napravi, če ga izbereš. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.'],
+  ['Kam gredo moje datoteke, ko uporabim AI?', 'PDF in Word se prebereta v brskalniku, Geminiju v Googlu (ali modelu na tvoji napravi) se pošlje le njuno besedilo. Fotografijo mora AI videti, zato se pomanjšana pošlje Geminiju. Shrani se le zapisek, ki ga shraniš sam. AI se lahko zmoti, zato zapiske preveri.'],
+  ['Kaj vidijo sošolci?', 'V razredu vidijo tvoje ime in to, kar objaviš. V dvoboju tvoje ime in točke. Tvoje naloge, ocene in zapiski ostanejo samo tvoji.'],
   ['Kaj se zgodi z mojimi podatki?', 'Ostanejo v tvojem računu. Scribe jih ne prodaja in ne deli z oglaševalci. Kadar koli jih izvoziš ali izbrišeš.'],
 ];
 

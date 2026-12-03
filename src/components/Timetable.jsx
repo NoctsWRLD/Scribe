@@ -111,7 +111,7 @@ export default function Timetable({ subjects }) {
               <tr key={index} className="border-b border-rp-line">
                 <th scope="row" className="py-1.5 pr-2 align-top font-normal">
                   <span className="block text-small font-semibold text-rp-text">{index + 1}.</span>
-                  <span className="mono block text-[11px] text-rp-muted">{time.start}–{time.end}</span>
+                  <span className="mono block text-caption text-rp-muted">{time.start}–{time.end}</span>
                 </th>
                 {days.map((day) => {
                   const key = `${day}-${index + 1}`;

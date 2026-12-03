@@ -63,7 +63,7 @@ function Message({ msg, isOwn, showHeader, timeLabel, onDelete }) {
         {showHeader && (
           <p className={`mb-1 flex items-baseline gap-2 text-small ${isOwn ? 'flex-row-reverse' : ''}`}>
             {!isOwn && <span className="font-semibold text-rp-subtle">{msg.senderName}</span>}
-            <span className="mono text-[11px] text-rp-muted">{timeLabel}</span>
+            <span className="mono text-caption text-rp-muted">{timeLabel}</span>
           </p>
         )}
         <div className={`flex max-w-full items-center gap-1 ${isOwn ? 'flex-row-reverse' : ''}`}>

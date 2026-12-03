@@ -13,7 +13,7 @@ export default function LanguageSelect({ compact = false, className = '' }) {
         onChange={(event) => setLocale(event.target.value)}
         aria-label={t('Jezik')}
         className={`field !w-auto cursor-pointer appearance-none !py-0 pr-7 font-semibold ${
-          compact ? '!pl-2.5 !text-[11px] !h-8' : '!pl-3 !text-small !h-9'
+          compact ? '!pl-2.5 !text-caption !h-8' : '!pl-3 !text-small !h-9'
         }`}
       >
         {LOCALES.map((item) => (

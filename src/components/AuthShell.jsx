@@ -45,7 +45,7 @@ export function AuthShell({ title, subtitle, error, notice, children, footer }) 
             </ul>
             <ul className="mt-2 flex gap-[3px]">
               {SAMPLE_WEEK.map((_, index) => (
-                <li key={index} className="flex-1 text-[11px] text-rp-muted">
+                <li key={index} className="flex-1 text-caption text-rp-muted">
                   {formatDate(addDaysToDateKey(weekStart, index), { weekday: 'short' }, localeTag)}
                 </li>
               ))}
