@@ -2,6 +2,7 @@ import {
   BookIcon,
   CalendarIcon,
   CardIcon,
+  CheckIcon,
   ChatIcon,
   ExamIcon,
   GearIcon,
@@ -26,6 +27,7 @@ const ICONS = {
   gear: GearIcon,
   note: NoteIcon,
   spark: SparkIcon,
+  grade: CheckIcon,
 };
 
 export default function NavIcon({ name, className = 'h-4.5 w-4.5' }) {

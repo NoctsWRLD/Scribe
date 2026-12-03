@@ -28,6 +28,7 @@ export default function Select({
   const [invalid, setInvalid] = useState(false);
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
+  const selectRef = useRef(null);
   const listRef = useRef(null);
   const optionRefs = useRef([]);
   const [position, setPosition] = useState(null);
@@ -94,6 +95,8 @@ export default function Select({
     const nextValue = String(option.props.value ?? '');
     setOpen(false);
     setInvalid(false);
+    // The value changes without a native change event, so clear the translated "required" message here.
+    selectRef.current?.setCustomValidity('');
     onChange?.({ target: { value: nextValue } });
     buttonRef.current?.focus();
   }
@@ -141,6 +144,7 @@ export default function Select({
     <>
     <div className="relative min-w-0" ref={rootRef}>
       <select
+        ref={selectRef}
         tabIndex={-1}
         aria-hidden="true"
         className="sr-only"

@@ -2,7 +2,7 @@
  * Read the text out of a PDF or Word (.docx) file, in the browser. The file
  * itself is never uploaded anywhere.
  */
-export const ACCEPTED_FILES = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+export const ACCEPTED_FILES = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*';
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export function fileKind(file) {
@@ -47,4 +47,26 @@ export async function extractText(file) {
     .trim();
   if (!text) throw fail('V datoteki ni besedila. Skenirani PDF-ji brez besedila niso podprti.');
   return text;
+}
+
+/**
+ * A photo (of the board, a textbook page, a maths problem) as a JPEG data URL
+ * the AI can read: at most 1600 px on the long side, a few hundred KB.
+ */
+export async function readImage(file) {
+  if (!file?.type?.startsWith('image/')) throw fail('Izberi sliko (JPG, PNG ali WebP).');
+  if (file.size > MAX_FILE_BYTES) throw fail('Datoteka je prevelika. Največ 20 MB.');
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw fail('Te slike ni mogoče odpreti. Poskusi s fotografijo JPG ali PNG.');
+  }
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close?.();
+  return canvas.toDataURL('image/jpeg', 0.85);
 }

@@ -4,7 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import ErrorState from '../components/ErrorState';
-import { useFlashcards } from '../hooks/useStudy';
+import { useExams, useFlashcards } from '../hooks/useStudy';
+import StudyNext from '../components/StudyNext';
+import { dueCards as cardsDue } from '../utils/review';
 import TaskLedger from '../components/TaskLedger';
 import TaskModal from '../components/TaskModal';
 import Skeleton from '../components/Skeleton';
@@ -28,6 +30,7 @@ export default function DashboardPage() {
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
   const { tasks, loading: tasksLoading, error: tasksError, addTask, updateTask, deleteTask, setTasksCompleted } = useTasks();
   const { cards } = useFlashcards();
+  const { exams } = useExams();
   const [modalOpen, setModalOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
 
@@ -54,7 +57,7 @@ export default function DashboardPage() {
     [pending],
   );
   const completion = tasks.length ? Math.round((completed.length / tasks.length) * 100) : 0;
-  const dueCards = useMemo(() => cards.filter((card) => !card.known).length, [cards]);
+  const dueCards = useMemo(() => cardsDue(cards, today).length, [cards, today]);
   const rail = useMemo(() => buildWeekRail(tasks, today), [tasks, today]);
 
   const hour = getHourInSlovenia(now);
@@ -116,7 +119,7 @@ export default function DashboardPage() {
                 <button type="button" onClick={openTaskModal} className="btn btn-primary">
                   {t('Nova naloga')}
                 </button>
-                <Link to="/flashcards" className="link-signal">
+                <Link to={dueCards > 0 ? '/flashcards?review=1' : '/flashcards'} className="link-signal">
                   {t('Ponovi kartice')}{dueCards > 0 ? ` (${dueCards})` : ''}
                 </Link>
               </>
@@ -124,6 +127,10 @@ export default function DashboardPage() {
           </div>
         )}
       </section>
+
+      {!subjectsLoading && subjects.length > 0 && !tasksLoading && (
+        <StudyNext tasks={tasks} exams={exams} cards={cards} subjects={subjects} today={today} />
+      )}
 
       {(tasksError || subjectsError) && (
         <ErrorState message={tasksError || subjectsError} />

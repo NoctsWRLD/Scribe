@@ -1,0 +1,139 @@
+import { useState } from 'react';
+import Modal from './Modal';
+import ModelPicker, { useLocalModel } from './ModelPicker';
+import { aiError, ask } from '../services/aiProviders';
+import { QUIZ_LENGTH, parseQuiz, quizPrompt } from '../utils/aiCards';
+import { useI18n } from '../i18n';
+
+/**
+ * Preizkusi se: the AI writes a short multiple-choice test from the student's
+ * notes; each answer shows right or wrong with a one-line explanation.
+ */
+export default function QuizModal({ isOpen, onClose, title, source }) {
+  const { t, localeMeta } = useI18n();
+  const model = useLocalModel();
+  const [questions, setQuestions] = useState(null);
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState(null);
+  const [score, setScore] = useState(0);
+  const [working, setWorking] = useState(false);
+  const [failed, setFailed] = useState(null);
+
+  function close() {
+    setQuestions(null);
+    setFailed(null);
+    onClose();
+  }
+
+  async function generate() {
+    setWorking(true);
+    setFailed(null);
+    try {
+      await model.ensure();
+      const reply = await ask(model.modelId, [
+        { role: 'system', content: quizPrompt(localeMeta.label) },
+        { role: 'user', content: `Notes "${title}":\n\n${source.slice(0, model.noteContext)}` },
+      ], { maxTokens: 4096 });
+      const list = parseQuiz(reply);
+      if (!list.length) {
+        setFailed(['AI ni vrnil uporabnih vprašanj. Poskusi znova.', {}]);
+        return;
+      }
+      setQuestions(list);
+      setIndex(0);
+      setPicked(null);
+      setScore(0);
+    } catch (error) {
+      console.error('Test ni nastal:', error);
+      setFailed(aiError(model.modelId, error));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function pick(option) {
+    if (picked !== null) return;
+    setPicked(option);
+    if (option === questions[index].answer) setScore((value) => value + 1);
+  }
+
+  const question = questions?.[index];
+  const finished = questions && index >= questions.length;
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={close}
+      title={t('Preizkusi se')}
+      description={title}
+      size="lg"
+      footer={!questions ? (
+        <>
+          <button type="button" onClick={close} className="btn">{t('Prekliči')}</button>
+          <button type="button" onClick={generate} disabled={working || !source} className="btn btn-primary">
+            {working ? t('Pišem vprašanja …') : t('Naredi test')}
+          </button>
+        </>
+      ) : finished ? (
+        <>
+          <button type="button" onClick={generate} disabled={working} className="btn">{working ? t('Pišem vprašanja …') : t('Nov test')}</button>
+          <button type="button" onClick={close} className="btn btn-primary">{t('Zapri')}</button>
+        </>
+      ) : (
+        <button type="button" onClick={() => { setIndex(index + 1); setPicked(null); }} disabled={picked === null} className="btn btn-primary">
+          {index + 1 < questions.length ? t('Naprej') : t('Rezultat')}
+        </button>
+      )}
+    >
+      {!questions && (
+        <div className="grid gap-4">
+          <p className="text-body text-rp-muted">{t('AI iz zapiskov napiše {count} vprašanj z več možnimi odgovori.', { count: QUIZ_LENGTH })}</p>
+          <ModelPicker model={model} id="quiz-model" />
+        </div>
+      )}
+
+      {question && (
+        <div>
+          <p className="mono text-small text-rp-muted">{t('{current} od {total}', { current: index + 1, total: questions.length })}</p>
+          <h3 className="mt-2 text-subtitle text-rp-text">{question.question}</h3>
+          <ul className="mt-4 grid gap-2">
+            {question.options.map((option, position) => {
+              const right = picked !== null && position === question.answer;
+              const wrong = picked === position && position !== question.answer;
+              return (
+                <li key={position}>
+                  <button
+                    type="button"
+                    onClick={() => pick(position)}
+                    disabled={picked !== null}
+                    aria-pressed={picked === position}
+                    className={`btn w-full justify-start text-left !font-normal disabled:!opacity-100 ${right ? '!border-rp-success !text-rp-success' : wrong ? '!border-rp-danger !text-rp-danger' : ''}`}
+                  >
+                    {option}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {picked !== null && (
+            <p className="note mt-4 text-body" data-tone={picked === question.answer ? undefined : 'danger'} role="status">
+              {picked === question.answer ? t('Pravilno!') : t('Napačno. Pravilni odgovor: {answer}', { answer: question.options[question.answer] })}
+              {question.why && <span className="mt-1 block text-small text-rp-muted">{question.why}</span>}
+            </p>
+          )}
+        </div>
+      )}
+
+      {finished && (
+        <div className="text-center">
+          <p className="tnum text-5xl font-bold text-rp-text">{score} / {questions.length}</p>
+          <p className="mt-3 text-body text-rp-muted">
+            {score === questions.length ? t('Odlično, vse pravilno!') : score >= questions.length * 0.7 ? t('Dobro! Ponovi še tisto, kar ni šlo.') : t('Še malo vaje. Preberi zapiske in poskusi znova.')}
+          </p>
+        </div>
+      )}
+
+      {failed && <p className="note mt-4 text-body" data-tone="danger" role="alert">{t(failed[0], failed[1])}</p>}
+    </Modal>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_AI_CARDS, parseCards } from './aiCards';
+import { MAX_AI_CARDS, parseCards, parseQuiz } from './aiCards';
 
 describe('parseCards', () => {
   it('reads a JSON array wrapped in prose and code fences', () => {
@@ -16,5 +16,19 @@ describe('parseCards', () => {
     expect(parseCards('[{"q":"brez odgovora"}]')).toEqual([]);
     expect(parseCards('ni json [ { ')).toEqual([]);
     expect(parseCards(undefined)).toEqual([]);
+  });
+});
+
+describe('parseQuiz', () => {
+  it('keeps only well-formed questions', () => {
+    const reply = 'Here:\n```json\n[{"q":"2+2?","options":["3","4"],"answer":1,"why":"Basic."},{"q":"Bad","options":["a"],"answer":0},{"q":"Out","options":["a","b"],"answer":5}]\n```';
+    expect(parseQuiz(reply)).toEqual([{ question: '2+2?', options: ['3', '4'], answer: 1, why: 'Basic.' }]);
+    expect(parseQuiz('no json')).toEqual([]);
+  });
+});
+
+describe('jsonArray', () => {
+  it('repairs LaTeX backslashes', () => {
+    expect(parseQuiz('[{"q":"\\sqrt{4} = ?","options":["2","4"],"answer":0}]')[0].question).toBe('\\sqrt{4} = ?');
   });
 });

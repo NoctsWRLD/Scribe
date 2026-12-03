@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNotes } from '../hooks/useStudy';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
 import Select from '../components/Select';
-import { ChipIcon, KeyIcon, SendIcon, SparkIcon } from '../components/icons';
-import { aiError, ask } from '../services/aiProviders';
+import { ChipIcon, ImageIcon, KeyIcon, SendIcon, SparkIcon, XIcon } from '../components/icons';
+import { aiError, ask, visionChoice } from '../services/aiProviders';
+import { readImage } from '../utils/extractText';
 import { useI18n } from '../i18n';
 
 // On-device models have a 2k-token window: keep the last few turns.
@@ -32,37 +33,59 @@ export default function AssistantPage() {
   const [noteId, setNoteId] = useState('');
   const [answering, setAnswering] = useState(false);
   const [failed, setFailed] = useState(null);
+  const [tutor, setTutor] = useState(false);
+  const [image, setImage] = useState(null);
   const endRef = useRef(null);
+  const imageRef = useRef(null);
   const note = notes.find((item) => item.id === noteId);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages]);
 
+  async function attach(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setFailed(null);
+    try {
+      setImage(await readImage(file));
+    } catch (error) {
+      setFailed([error.known ? error.message : 'Te slike ni mogoče odpreti. Poskusi s fotografijo JPG ali PNG.', {}]);
+    }
+  }
+
   async function send(event) {
     event.preventDefault();
-    const question = input.trim();
+    const question = input.trim() || (image ? t('Pomagaj mi s to nalogo.') : '');
     if (!question || answering) return;
     const system = [
       `You are Scribe, a friendly study helper for a school student. Answer briefly and clearly, in ${localeMeta.label} unless the student writes in another language. Explain step by step when it helps. If you are not sure, say so.`,
+      // Step-by-step tutor: lead the student to the answer instead of handing it over.
+      tutor ? 'Tutor mode: do not give the final answer straight away. Give only the next step or a hint, then ask the student to try that step and reply. Check their attempt, point out mistakes kindly, and continue one step at a time. Give the full solution only if the student asks for it. Write maths in plain text, like x^2, sqrt(x), (a+b)/c.' : '',
       note ? `The student's notes "${note.title}":\n${note.content.slice(0, model.noteContext)}` : '',
     ].filter(Boolean).join('\n\n');
 
-    const history = [...messages, { role: 'user', content: question }];
+    const history = [...messages, { role: 'user', content: question, ...(image ? { image } : {}) }];
+    const recent = history.slice(-HISTORY);
+    // A photo in the conversation needs a model that can see; on-device models cannot.
+    const choice = recent.some((message) => message.image) ? visionChoice(model.modelId) : model.modelId;
     setMessages([...history, { role: 'assistant', content: '' }]);
     setInput('');
+    setImage(null);
     setFailed(null);
     setAnswering(true);
     try {
-      await model.ensure();
-      await ask(model.modelId, [{ role: 'system', content: system }, ...history.slice(-HISTORY)], {
+      if (choice === model.modelId) await model.ensure();
+      await ask(choice, [{ role: 'system', content: system }, ...recent], {
         onText: (text) => setMessages([...history, { role: 'assistant', content: text }]),
       });
     } catch (error) {
       console.error('Asistent ni odgovoril:', error);
       setMessages(history);
-      setInput(question);
-      setFailed(aiError(model.modelId, error));
+      setInput(input);
+      setImage(image);
+      setFailed(aiError(choice, error));
     } finally {
       setAnswering(false);
     }
@@ -108,8 +131,9 @@ export default function AssistantPage() {
             </li>
           )}
           {messages.map((message, index) => (message.role === 'user' ? (
-            <li key={index} className="flex justify-end">
+            <li key={index} className="flex flex-col items-end gap-1.5">
               <p className="sr-only">{t('Ti')}:</p>
+              {message.image && <img src={message.image} alt={t('Tvoja fotografija')} className="max-h-48 max-w-[82%] rounded-lg border border-rp-line md:max-w-[68%]" />}
               <p className="max-w-[82%] whitespace-pre-wrap break-words rounded-lg rounded-br-xs bg-rp-mark px-3.5 py-2 text-body text-rp-mark-ink md:max-w-[68%]">
                 {message.content}
               </p>
@@ -124,7 +148,7 @@ export default function AssistantPage() {
             </li>
           )))}
           {/* Scroll stops above the pinned question box, not behind it. */}
-          <li ref={endRef} aria-hidden="true" className="scroll-mb-44" />
+          <li ref={endRef} aria-hidden="true" className="scroll-mb-60" />
         </ol>
 
         {failed && (
@@ -133,6 +157,24 @@ export default function AssistantPage() {
 
         {/* Like any AI chat: the question box stays at the bottom of the screen. */}
         <div className="sticky bottom-0 mt-auto bg-rp-canvas pb-4 pt-4">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setTutor(!tutor)} aria-pressed={tutor} className={`btn btn-sm ${tutor ? 'btn-primary' : ''}`}>
+            {t('Korak za korakom')}
+          </button>
+          <button type="button" onClick={() => imageRef.current?.click()} disabled={answering} className="btn btn-sm">
+            <ImageIcon className="h-4 w-4" />{t('Dodaj fotografijo')}
+          </button>
+          <input ref={imageRef} type="file" accept="image/*" onChange={attach} className="sr-only" tabIndex={-1} aria-hidden="true" />
+          {image && (
+            <span className="flex items-center gap-1.5">
+              <img src={image} alt={t('Izbrana fotografija')} className="h-9 w-9 rounded-xs border border-rp-line object-cover" />
+              <button type="button" onClick={() => setImage(null)} aria-label={t('Odstrani fotografijo')} className="btn btn-icon h-9 w-9 text-rp-muted">
+                <XIcon className="h-4 w-4" />
+              </button>
+            </span>
+          )}
+        </div>
+        {tutor && <p className="mb-2 text-small text-rp-muted">{t('Asistent ti ne pove rešitve takoj: vodi te korak za korakom, ti pa poskusiš sam.')}</p>}
         <form onSubmit={send} className="flex items-end gap-2">
           <label className="sr-only" htmlFor="assistant-input">{t('Tvoje vprašanje')}</label>
           <textarea
@@ -147,7 +189,7 @@ export default function AssistantPage() {
             placeholder={t('Napiši vprašanje …')}
             className="field min-h-12 flex-1 resize-none"
           />
-          <button type="submit" disabled={answering || !input.trim()} aria-label={t('Pošlji')} className="btn btn-primary h-12 w-12 shrink-0 !p-0">
+          <button type="submit" disabled={answering || (!input.trim() && !image)} aria-label={t('Pošlji')} className="btn btn-primary h-12 w-12 shrink-0 !p-0">
             <SendIcon className="h-5 w-5" />
           </button>
         </form>

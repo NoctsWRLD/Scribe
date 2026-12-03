@@ -4,6 +4,7 @@ export const PAGE_TITLES = {
   '/tasks': 'Naloge',
   '/subjects': 'Predmeti',
   '/exams': 'Preverjanja',
+  '/grades': 'Ocene',
   '/flashcards': 'Kartice',
   '/schedule': 'Urnik',
   '/notes': 'Zapiski',

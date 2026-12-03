@@ -174,3 +174,22 @@ export function useNotes() {
   }
   return { notes, loading, error, addNote, updateNote, deleteNote };
 }
+
+/* Ocene: { subjectId, value: 1–5, kind: 'pisna'|'ustna'|'drugo', date: 'YYYY-MM-DD', uid, createdAt } */
+export function useGrades() {
+  const { currentUser } = useAuth();
+  const { items: raw, loading, error } = useUserCollection('grades');
+  const grades = useMemo(() => [...raw].sort((a, b) => (a.date || '').localeCompare(b.date || '')), [raw]);
+
+  async function addGrade(data) {
+    try {
+      await addDoc(collection(db, 'grades'), { ...data, uid: currentUser.uid, createdAt: serverTimestamp() });
+      return true;
+    } catch (err) { reportWriteError('Adding grade', err); return false; }
+  }
+  async function deleteGrade(id) {
+    try { await deleteDoc(doc(db, 'grades', id)); }
+    catch (err) { reportWriteError('Deleting grade', err); }
+  }
+  return { grades, loading, error, addGrade, deleteGrade };
+}

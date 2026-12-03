@@ -31,6 +31,7 @@ const FriendsPage = lazy(() => import('./pages/FriendsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotesPage = lazy(() => import('./pages/NotesPage'));
 const AssistantPage = lazy(() => import('./pages/AssistantPage'));
+const GradesPage = lazy(() => import('./pages/GradesPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageFallback() {
@@ -89,6 +90,7 @@ export default function App() {
                 <Route path="/friends" element={<Protected><FriendsPage /></Protected>} />
                 <Route path="/notes" element={<Protected><NotesPage /></Protected>} />
                 <Route path="/assistant" element={<Protected><AssistantPage /></Protected>} />
+                <Route path="/grades" element={<Protected><GradesPage /></Protected>} />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>

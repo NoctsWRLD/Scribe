@@ -12,6 +12,8 @@ import SubjectRequiredState from '../components/SubjectRequiredState';
 import { CardIcon, ChevronRightIcon, EditIcon, NoteIcon, TrashIcon } from '../components/icons';
 import { getSubjectColor } from '../utils/colors';
 import { cardFolders } from '../utils/cardFolders';
+import { checkAnswer, dueCards, nextReview } from '../utils/review';
+import { getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
 
 function shuffle(list) {
@@ -113,6 +115,12 @@ export default function FlashcardsPage() {
   const [session, setSession] = useState(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [writeMode, setWriteMode] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [verdict, setVerdict] = useState(undefined);
+  const [startedFrom, setStartedFrom] = useState(null);
+  const today = getSlovenianDateKey();
+  const due = useMemo(() => dueCards(cards, today), [cards, today]);
 
   const folders = useMemo(() => cardFolders(subjects, cards, notes), [subjects, cards, notes]);
   // The first subject starts open, so the page never opens on a wall of closed rows.
@@ -157,19 +165,40 @@ export default function FlashcardsPage() {
     }).then((ok) => ok && deleteCards(list.map((item) => item.id)));
   }
 
-  function study(title, list) {
-    if (!list.length) return;
-    setSession({ title, ids: shuffle(list.map((item) => item.id)) });
+  function begin(title, ids) {
+    setSession({ title, ids });
     setIndex(0);
     setFlipped(false);
+    setTyped('');
+    setVerdict(undefined);
+  }
+
+  function study(title, list) {
+    if (list.length) begin(title, shuffle(list.map((item) => item.id)));
+  }
+
+  // /flashcards?review=1 (from the dashboard) starts today's review;
+  // ?subject=<id> (from a test) starts that subject, the cards not yet known first.
+  const subjectParam = searchParams.get('subject');
+  const startKey = searchParams.get('review') ? 'review' : subjectParam ? `subject:${subjectParam}` : null;
+  if (startKey && startKey !== startedFrom && !loading && !subjectsLoading) {
+    setStartedFrom(startKey);
+    if (startKey === 'review') {
+      if (due.length) begin(t('Ponovitev za danes'), due.map((item) => item.id));
+    } else {
+      const list = cards.filter((item) => item.subjectId === subjectParam).sort((a, b) => Number(a.known) - Number(b.known));
+      if (list.length) begin(subjects.find((subject) => subject.id === subjectParam)?.name || t('Kartice'), list.map((item) => item.id));
+    }
   }
 
   const card = session ? cards.find((item) => item.id === session.ids[index]) || null : null;
 
   function mark(known) {
     if (!card) return;
-    if (card.known !== known) updateCard(card.id, { known });
+    updateCard(card.id, nextReview(card, known, today));
     setFlipped(false);
+    setTyped('');
+    setVerdict(undefined);
     if (index + 1 >= session.ids.length) setSession(null);
     else setIndex(index + 1);
   }
@@ -191,6 +220,11 @@ export default function FlashcardsPage() {
         </p>
         {!session && (
           <div className="mt-4 flex flex-wrap gap-2">
+            {due.length > 0 && (
+              <button type="button" onClick={() => begin(t('Ponovitev za danes'), due.map((item) => item.id))} className="btn btn-primary">
+                {t('Ponovi danes ({count})', { count: due.length })}
+              </button>
+            )}
             <button type="button" onClick={openNew} className="btn">{t('Nova kartica')}</button>
             {notes.length > 0 && (
               <button type="button" onClick={() => setAiOpen(true)} className="btn">{t('Kartice iz zapiska')}</button>
@@ -209,6 +243,10 @@ export default function FlashcardsPage() {
             <span className="truncate">{session.title}</span>
             <span className="flex shrink-0 items-center gap-3">
               <span className="mono">{t('{current} od {total}', { current: index + 1, total: session.ids.length })}</span>
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input type="checkbox" checked={writeMode} onChange={(event) => setWriteMode(event.target.checked)} />
+                {t('Piši odgovor')}
+              </label>
               <button type="button" onClick={() => setSession(null)} className="link-signal">{t('Končaj')}</button>
             </span>
           </div>
@@ -231,8 +269,28 @@ export default function FlashcardsPage() {
           </div>
           <p className="sr-only" aria-live="polite">{flipped ? `${t('Odgovor')}: ${card.back}` : ''}</p>
 
+          {writeMode && flipped && (
+            <p className="note mt-4 text-body" data-tone={verdict === false ? 'danger' : undefined} role="status">
+              {verdict === true ? t('Pravilno!') : verdict === false ? t('Ni čisto prav. Primerjaj z odgovorom.') : t('Primerjaj svoj odgovor z rešitvijo.')}
+              {typed.trim() && <span className="mt-1 block text-small text-rp-muted">{t('Tvoj odgovor: {answer}', { answer: typed.trim() })}</span>}
+            </p>
+          )}
+
           <div className="mt-4 grid grid-cols-2 gap-2">
-            {flipped ? (
+            {!flipped && writeMode ? (
+              <form
+                className="col-span-2 flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setVerdict(checkAnswer(typed, card.back));
+                  setFlipped(true);
+                }}
+              >
+                <label className="sr-only" htmlFor="card-answer">{t('Tvoj odgovor')}</label>
+                <input id="card-answer" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" autoFocus className="field flex-1" placeholder={t('Napiši odgovor …')} />
+                <button type="submit" className="btn btn-primary btn-lg">{t('Preveri')}</button>
+              </form>
+            ) : flipped ? (
               <>
                 <button type="button" onClick={() => mark(false)} className="btn btn-lg">{t('Še ne znam')}</button>
                 <button type="button" onClick={() => mark(true)} className="btn btn-primary btn-lg">{t('Znam')}</button>

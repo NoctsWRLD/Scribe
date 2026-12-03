@@ -53,7 +53,13 @@ async function completeGemini(messages, maxTokens) {
   const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
   const contents = messages
     .filter((m) => m.role !== 'system')
-    .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+    .map((m) => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [
+        { text: m.content },
+        ...(m.image ? [{ inlineData: { mimeType: m.image.slice(5, m.image.indexOf(';')), data: m.image.slice(m.image.indexOf(',') + 1) } }] : []),
+      ],
+    }));
   const model = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
     model: GEMINI_MODEL,
     ...(system ? { systemInstruction: system } : {}),
@@ -70,23 +76,34 @@ async function completeWithKey(messages) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
     // No max_tokens/temperature: newer models reject them, and every service has sane defaults.
-    body: JSON.stringify({ model: config.model, messages }),
+    body: JSON.stringify({
+      model: config.model,
+      messages: messages.map(({ role, content, image }) => ({
+        role,
+        content: image ? [{ type: 'text', text: content }, { type: 'image_url', image_url: { url: image } }] : content,
+      })),
+    }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`${response.status}: ${data?.error?.message || response.statusText}`);
   return data?.choices?.[0]?.message?.content || '';
 }
 
-/** One answer from whichever source is chosen. `onText` gets the text so far. */
+/** Photos need a cloud model; the small on-device models read text only. */
+export function visionChoice(choice) {
+  return choice === 'custom' ? 'custom' : 'gemini';
+}
+
+/** One answer from whichever source is chosen. A message may carry `image`, a data URL. `onText` gets the text so far. */
 export async function ask(choice, messages, { onText = () => {}, maxTokens } = {}) {
   if (choice === 'gemini' || choice === 'custom') {
     const text = (choice === 'gemini' ? await completeGemini(messages, maxTokens ?? 4096) : await completeWithKey(messages))
-      .replace(/\*\*/g, '')
+      .replace(/\*\*|`/g, '')
       .trim();
     onText(text);
     return text;
   }
-  return completeLocal(choice, messages, { onText, ...(maxTokens ? { maxTokens } : {}) });
+  return completeLocal(choice, messages.map(({ role, content }) => ({ role, content })), { onText, ...(maxTokens ? { maxTokens } : {}) });
 }
 
 /** How much text one request may carry: the cloud reads whole chapters, the device small pieces. */

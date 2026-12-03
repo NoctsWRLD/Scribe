@@ -27,7 +27,7 @@ export default function PrivacyPage() {
           Ob registraciji Scribe od tebe prebere e-poštni naslov, geslo in ime, ki jih
           vpišeš, ter tvoj odgovor, ali si star 15 let ali več. Če se prijaviš z Googlom,
           od Googla dobimo ime in e-poštni naslov. V profil lahko dodaš šolo in sliko.
-          Ko začneš uporabljati aplikacijo, shranjuješ predmete, naloge, preverjanja,
+          Ko začneš uporabljati aplikacijo, shranjuješ predmete, naloge, preverjanja, ocene,
           kartice, urnik, zapiske, zapise fokus sej in nastavitve videza.
         </p>
         <p>
@@ -43,7 +43,9 @@ export default function PrivacyPage() {
         <h2>Datoteke in AI</h2>
         <p>
           Ko naložiš PDF ali Wordovo datoteko, jo Scribe prebere v tvojem brskalniku; sama
-          datoteka se nikamor ne pošlje. Za zapiske in asistenta izbereš, kje teče AI:
+          datoteka se nikamor ne pošlje. Fotografijo (table, učbenika ali naloge) pa mora AI
+          videti, zato se pomanjšana pošlje Geminiju ali ponudniku tvojega API ključa; ne shrani se.
+          Za zapiske in asistenta izbereš, kje teče AI:
         </p>
         <ul>
           <li>
@@ -110,9 +112,9 @@ export default function PrivacyPage() {
         <h2>Hramba in brisanje</h2>
         <p>
           Podatki ostanejo v tvojem računu, dokler jih ne izbrišeš. Predmete, naloge,
-          preverjanja, kartice in zapiske izbrišeš v aplikaciji. Svoj račun izbrišeš v
+          preverjanja, ocene, kartice in zapiske izbrišeš v aplikaciji. Svoj račun izbrišeš v
           Nastavitvah pod »Izbriši račun«: Scribe tedaj izbriše tvoje predmete, naloge,
-          preverjanja, kartice, urnik, zapiske, zapise fokusa, zahteve za prijateljstvo in tvoja
+          preverjanja, ocene, kartice, urnik, zapiske, zapise fokusa, zahteve za prijateljstvo in tvoja
           sporočila v klepetu ter odstrani tvoj račun. Tega ni mogoče razveljaviti.
         </p>
 

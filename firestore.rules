@@ -328,8 +328,11 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt', 'noteId'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subjectId', 'front', 'back', 'known'])
+        && request.resource.data.keys().hasOnly(['subjectId', 'front', 'back', 'known', 'uid', 'createdAt', 'noteId', 'box', 'due'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subjectId', 'front', 'back', 'known', 'box', 'due'])
+        // The review schedule: how many right answers in a row, and the next review day.
+        && (!('box' in request.resource.data) || (request.resource.data.box is int && request.resource.data.box >= 0 && request.resource.data.box <= 10))
+        && (!('due' in request.resource.data) || (request.resource.data.due is string && request.resource.data.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && request.resource.data.subjectId is string
         && request.resource.data.subjectId.size() > 0
         && isOwnSubject(request.resource.data.subjectId)
@@ -370,6 +373,27 @@ service cloud.firestore {
         && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subjectId', 'content'])
         && validNote(request.resource.data);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // A school grade, 1–5, for one of the student's subjects.
+    function validGrade(data) {
+      return data.subjectId is string
+        && data.subjectId.size() > 0
+        && isOwnSubject(data.subjectId)
+        && data.value is int && data.value >= 1 && data.value <= 5
+        && data.kind in ['pisna', 'ustna', 'drugo']
+        && data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    match /grades/{gradeId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['subjectId', 'value', 'kind', 'date', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['subjectId', 'value', 'kind', 'date', 'uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && validGrade(request.resource.data)
+        && request.resource.data.createdAt == request.time;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 

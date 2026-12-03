@@ -137,7 +137,7 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
   const { t } = useI18n();
   const studyId = useId();
   const primaryLinks = PRIMARY_LINKS.filter((item) => hasSubjects || item.to !== '/tasks');
-  const studyLinks = STUDY_LINKS.filter((item) => hasSubjects || !['/exams', '/flashcards'].includes(item.to));
+  const studyLinks = STUDY_LINKS.filter((item) => hasSubjects || !['/exams', '/flashcards', '/grades'].includes(item.to));
   const hasStudyRoute = studyLinks.some((item) => isPathActive(pathname, item.to));
   const [studyOverride, setStudyOverride] = useState(null);
   const studyExpanded = studyOverride ?? hasStudyRoute;

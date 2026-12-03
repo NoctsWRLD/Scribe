@@ -15,7 +15,7 @@ import { ACCENTS, TEXT_SIZES, THEMES } from '../utils/themes';
 import Avatar from '../components/Avatar';
 import AvatarEditor from '../components/AvatarEditor';
 import { makeAvatar } from '../utils/avatar';
-import { useNotes } from '../hooks/useStudy';
+import { useGrades, useNotes } from '../hooks/useStudy';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import {
   DEFAULT_PREFERENCES,
@@ -78,6 +78,7 @@ export default function SettingsPage() {
   } = useAuth();
   const { theme, setTheme, highContrast, setHighContrast, reduceMotion, setReduceMotion, accent, setAccent, textSize, setTextSize, reminders, setReminders } = useSettings();
   const { notes } = useNotes();
+  const { grades } = useGrades();
   const { subjects } = useSubjects();
   const { tasks } = useTasks();
   const { exams } = useExams();
@@ -273,6 +274,7 @@ export default function SettingsPage() {
         cards,
         sessions,
         notes,
+        grades,
       });
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);

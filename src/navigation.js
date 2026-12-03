@@ -7,6 +7,7 @@ export const PRIMARY_LINKS = [
 export const STUDY_LINKS = [
   { to: '/subjects', label: 'Predmeti', icon: 'book' },
   { to: '/exams', label: 'Preverjanja', icon: 'exam' },
+  { to: '/grades', label: 'Ocene', icon: 'grade' },
   { to: '/flashcards', label: 'Kartice', icon: 'card' },
   { to: '/schedule', label: 'Urnik', icon: 'calendar' },
   { to: '/notes', label: 'Zapiski', icon: 'note' },

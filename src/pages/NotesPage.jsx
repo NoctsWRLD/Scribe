@@ -8,11 +8,12 @@ import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
 import Skeleton from '../components/Skeleton';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
+import QuizModal from '../components/QuizModal';
 import { BookIcon, EditIcon, TrashIcon } from '../components/icons';
 import { Link } from 'react-router-dom';
-import { ACCEPTED_FILES, extractText } from '../utils/extractText';
+import { ACCEPTED_FILES, extractText, readImage } from '../utils/extractText';
 import { chunkText } from '../services/localModel';
-import { aiError, ask } from '../services/aiProviders';
+import { aiError, ask, visionChoice } from '../services/aiProviders';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
 
@@ -49,6 +50,7 @@ export default function NotesPage() {
   const [message, setMessage] = useState(null);
   const [openNote, setOpenNote] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [quizNote, setQuizNote] = useState(null);
 
   async function handleFile(event) {
     const file = event.target.files?.[0];
@@ -57,12 +59,15 @@ export default function NotesPage() {
     setMessage(null);
     setReading(true);
     try {
-      const text = await extractText(file);
+      // A photo (board, textbook page) has no text to extract: the AI reads the picture itself.
+      const image = file.type.startsWith('image/') ? await readImage(file) : null;
+      const text = image ? '' : await extractText(file);
       setDraft({
         title: file.name.replace(/\.[^.]+$/, '').slice(0, 120),
         source: file.name.slice(0, 200),
         subjectId: '',
         text,
+        image,
         content: '',
       });
     } catch (readError) {
@@ -76,8 +81,26 @@ export default function NotesPage() {
   async function makeNotes() {
     // shortcut: text beyond maxParts × partSize is dropped (~120k chars in the cloud, ~40k on the device); split books by chapter.
     const parts = chunkText(draft.text, model.partSize).slice(0, model.maxParts);
-    const system = `You turn school material into concise study notes for a student. Write only in ${localeMeta.label}. Use short headings and "- " bullet points. Keep key terms, definitions, names, dates and formulas. No introduction and no closing remarks.`;
+    const system = `You turn school material into concise study notes for a student. Write only in ${localeMeta.label}. Use short headings and "- " bullet points. Keep key terms, definitions, names, dates and formulas. No introduction and no closing remarks. Write formulas in plain text (CO2, x^2, a/b), never LaTeX or $ signs.`;
     setMessage(null);
+    if (draft.image) {
+      const choice = visionChoice(model.modelId);
+      setWorking(t('Berem fotografijo …'));
+      try {
+        const answer = await ask(choice, [
+          { role: 'system', content: system },
+          { role: 'user', content: `A photo of school material ("${draft.title}"). Read all the text in it, including formulas and diagrams, and turn it into study notes.`, image: draft.image },
+        ], { onText: (text) => setDraft((previous) => ({ ...previous, content: text })) });
+        setDraft((previous) => ({ ...previous, content: answer.slice(0, MAX_NOTE_LENGTH) }));
+      } catch (modelError) {
+        console.error('Zapiski iz fotografije niso nastali:', modelError);
+        const [key, params] = aiError(choice, modelError);
+        setMessage({ tone: 'danger', text: t(key, params) });
+      } finally {
+        setWorking('');
+      }
+      return;
+    }
     try {
       await model.ensure();
       let notesSoFar = '';
@@ -134,7 +157,7 @@ export default function NotesPage() {
       <section className="rise margin-rule">
         <h1 className="text-page text-rp-text">{t('Zapiski')}</h1>
         <p className="mt-2 max-w-xl text-body text-rp-muted">
-          {t('Naloži PDF ali Word in AI iz njega naredi zapiske. Datoteka ostane na tvoji napravi.')}
+          {t('Naloži PDF, Word ali fotografijo table oziroma učbenika in AI iz nje naredi zapiske.')}
         </p>
         <div className="mt-5">
           <button type="button" onClick={() => fileRef.current?.click()} disabled={reading || busy} className="btn btn-primary">
@@ -153,17 +176,20 @@ export default function NotesPage() {
         <section className="border-t border-rp-line pt-5" aria-labelledby="draft-heading">
           <h2 id="draft-heading" className="text-subtitle text-rp-text">{t('Nov zapisek')}</h2>
           <p className="mt-1 text-small text-rp-muted">
-            {t('{source} · {count} znakov besedila', { source: draft.source, count: draft.text.length.toLocaleString(localeTag) })}
+            {draft.image ? t('{source} · fotografijo prebere Gemini ali tvoj API ključ', { source: draft.source }) : t('{source} · {count} znakov besedila', { source: draft.source, count: draft.text.length.toLocaleString(localeTag) })}
           </p>
+          {draft.image && <img src={draft.image} alt={t('Naložena fotografija')} className="mt-3 max-h-64 rounded-xs border border-rp-line" />}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="field-label" htmlFor="draft-title">{t('Naslov')}</label>
               <input id="draft-title" required maxLength={120} value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="field" />
             </div>
             <SubjectSelect id="draft-subject" value={draft.subjectId} onChange={(subjectId) => setDraft({ ...draft, subjectId })} subjects={subjects} />
-            <div className="sm:col-span-2">
-              <ModelPicker model={model} id="notes-model" />
-            </div>
+            {!draft.image && (
+              <div className="sm:col-span-2">
+                <ModelPicker model={model} id="notes-model" />
+              </div>
+            )}
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -173,7 +199,9 @@ export default function NotesPage() {
             {draft.content && (
               <button type="button" onClick={() => saveDraft(false)} disabled={busy} className="btn">{t('Shrani zapisek')}</button>
             )}
-            <button type="button" onClick={() => saveDraft(true)} disabled={busy} className="btn btn-link">{t('Shrani besedilo brez AI')}</button>
+            {!draft.image && (
+              <button type="button" onClick={() => saveDraft(true)} disabled={busy} className="btn btn-link">{t('Shrani besedilo brez AI')}</button>
+            )}
             <button type="button" onClick={() => setDraft(null)} disabled={busy} className="btn btn-link">{t('Prekliči')}</button>
           </div>
           {working && <p className="mt-3 text-small text-rp-muted" role="status" aria-live="polite">{working}</p>}
@@ -245,6 +273,7 @@ export default function NotesPage() {
         ) : (
           <>
             <button type="button" onClick={() => showNote(null)} className="btn btn-link mr-auto">{t('Zapri')}</button>
+            <button type="button" onClick={() => { setQuizNote(openNote); showNote(null); }} className="btn">{t('Preizkusi se')}</button>
             <Link to={`/flashcards?note=${openNote?.id}`} className="btn">{t('Naredi kartice')}</Link>
             <button type="button" onClick={() => setEditing(true)} className="btn btn-primary">
               <EditIcon className="h-4 w-4" />{t('Uredi')}
@@ -269,6 +298,8 @@ export default function NotesPage() {
           </form>
         )}
       </Modal>
+
+      <QuizModal isOpen={Boolean(quizNote)} onClose={() => setQuizNote(null)} title={quizNote?.title} source={quizNote?.content || ''} />
     </div>
   );
 }

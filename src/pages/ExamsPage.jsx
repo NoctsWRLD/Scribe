@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
-import { useExams } from '../hooks/useStudy';
+import { useExams, useFlashcards, useNotes } from '../hooks/useStudy';
+import QuizModal from '../components/QuizModal';
 import ExamModal from '../components/ExamModal';
 import Select from '../components/Select';
 import Skeleton from '../components/Skeleton';
@@ -15,7 +16,7 @@ import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import { getSubjectColor } from '../utils/colors';
 import { useI18n } from '../i18n';
 
-function ExamRow({ exam, subject, today, onEdit, onDelete }) {
+function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete }) {
   const { t, tn, localeTag } = useI18n();
   const info = countdown(exam.date, today);
   const dayForms = { one: t('dan'), two: t('dneva'), few: t('dnevi'), other: t('dni') };
@@ -27,6 +28,10 @@ function ExamRow({ exam, subject, today, onEdit, onDelete }) {
         ? t('Jutri')
         : t('Čez {count}', { count: tn(info.days, dayForms) });
   const color = subject ? getSubjectColor(subject.colorIndex) : null;
+  // Readiness: the share of this subject's cards the student already knows.
+  const subjectCards = cards.filter((card) => card.subjectId === exam.subjectId);
+  const ready = subjectCards.length ? Math.round((subjectCards.filter((card) => card.known).length / subjectCards.length) * 100) : null;
+  const hasNotes = notes.some((note) => note.subjectId === exam.subjectId);
 
   return (
     <li className="ledger-row flex items-center gap-3 py-3 pr-1 sm:gap-4">
@@ -41,6 +46,22 @@ function ExamRow({ exam, subject, today, onEdit, onDelete }) {
           <span className="truncate">{subject?.name || t('Predmet')}</span>
           <span className="sr-only">, {formatDate(exam.date, { weekday: 'long', day: 'numeric', month: 'long' }, localeTag)}</span>
         </p>
+        {!info.past && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
+            {ready === null ? (
+              <span className="text-rp-muted">{t('Pripravljenost: še ni kartic')}</span>
+            ) : (
+              <span className="flex items-center gap-2 text-rp-muted">
+                <span className="h-1 w-16 overflow-hidden rounded-xs bg-rp-fill" role="progressbar" aria-valuenow={ready} aria-valuemin={0} aria-valuemax={100} aria-label={t('Pripravljenost')}>
+                  <span className="block h-full bg-rp-success" style={{ width: `${ready}%` }} />
+                </span>
+                {t('Pripravljenost {percent} %', { percent: ready })}
+              </span>
+            )}
+            {ready !== null && <Link to={`/flashcards?subject=${exam.subjectId}`} className="link-signal">{t('Uči se')}</Link>}
+            {hasNotes && <button type="button" onClick={() => onQuiz(exam)} className="link-signal">{t('Preizkusi se')}</button>}
+          </div>
+        )}
       </div>
       {when && (
         <span className={`mono shrink-0 text-small font-semibold ${info.urgent ? 'text-rp-danger' : 'text-rp-subtle'}`}>
@@ -74,6 +95,9 @@ export default function ExamsPage() {
   const { t } = useI18n();
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
   const { exams, loading, error, addExam, updateExam, deleteExam } = useExams();
+  const { cards } = useFlashcards();
+  const { notes } = useNotes();
+  const [quizExam, setQuizExam] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editExam, setEditExam] = useState(null);
   const [subjectFilter, setSubjectFilter] = useState('');
@@ -101,6 +125,9 @@ export default function ExamsPage() {
 
   const rowProps = {
     today,
+    cards,
+    notes,
+    onQuiz: setQuizExam,
     onEdit: (exam) => { setEditExam(exam); setModalOpen(true); },
     onDelete: (exam) => {
       confirmDialog({ title: t('Izbrišem preverjanje »{title}«?', { title: exam.title }) }).then((ok) => ok && deleteExam(exam.id));
@@ -167,6 +194,13 @@ export default function ExamsPage() {
           )}
         </>
       )}
+
+      <QuizModal
+        isOpen={Boolean(quizExam)}
+        onClose={() => setQuizExam(null)}
+        title={quizExam?.title}
+        source={notes.filter((note) => note.subjectId === quizExam?.subjectId).map((note) => `${note.title}\n${note.content}`).join('\n\n')}
+      />
 
       <ExamModal
         isOpen={modalOpen}
