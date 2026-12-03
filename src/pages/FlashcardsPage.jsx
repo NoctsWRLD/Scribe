@@ -204,7 +204,7 @@ export default function FlashcardsPage() {
       ) : loading || subjectsLoading ? (
         <Skeleton lines={4} />
       ) : session && card ? (
-        <section className="max-w-xl" aria-label={t('Ponavljanje')}>
+        <section className="mx-auto max-w-xl" aria-label={t('Ponavljanje')}>
           <div className="flex items-center justify-between gap-3 text-small text-rp-muted">
             <span className="truncate">{session.title}</span>
             <span className="flex shrink-0 items-center gap-3">
