@@ -1,13 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { ACCOUNT_LINKS, COMMUNITY_LINKS, PRIMARY_LINKS, STUDY_LINKS, isPathActive } from '../navigation';
+import { ACCOUNT_LINKS, NAV_GROUPS, NEEDS_SUBJECT, PRIMARY_LINKS, isPathActive } from '../navigation';
 import { useI18n } from '../i18n';
 import { useSubjects } from '../hooks/useFirestore';
 import Logo from './Logo';
 import NavIcon from './NavIcon';
 import Avatar from './Avatar';
-import { ChevronDownIcon, GearIcon, LogOutIcon, UserIcon, XIcon } from './icons';
+import { ChevronDownIcon, ChevronRightIcon, GearIcon, LogOutIcon, UserIcon, XIcon } from './icons';
 
 function DestinationLink({ item, pathname, onNavigate }) {
   const { t } = useI18n();
@@ -135,12 +135,15 @@ function AccountDropdown() {
 
 function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubjects }) {
   const { t } = useI18n();
-  const studyId = useId();
-  const primaryLinks = PRIMARY_LINKS.filter((item) => hasSubjects || item.to !== '/tasks');
-  const studyLinks = STUDY_LINKS.filter((item) => hasSubjects || !['/exams', '/flashcards', '/grades', '/plan'].includes(item.to));
-  const hasStudyRoute = studyLinks.some((item) => isPathActive(pathname, item.to));
-  const [studyOverride, setStudyOverride] = useState(null);
-  const studyExpanded = studyOverride ?? hasStudyRoute;
+  const allowed = (item) => hasSubjects || !NEEDS_SUBJECT.includes(item.to);
+  const primaryLinks = PRIMARY_LINKS.filter(allowed);
+  const groups = NAV_GROUPS
+    .map((group) => ({ ...group, links: group.links.filter(allowed) }))
+    .filter((group) => group.links.length);
+  const currentGroup = groups.find((group) => group.links.some((item) => isPathActive(pathname, item.to)))?.id ?? null;
+  // One folder open at a time. A choice made by hand wins until the page changes folder.
+  const [choice, setChoice] = useState({ for: currentGroup, open: currentGroup });
+  const openGroup = choice.for === currentGroup ? choice.open : currentGroup;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -156,44 +159,42 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
         )}
       </div>
 
-      <nav aria-label={t('Glavna navigacija')} className="flex min-h-0 flex-1 flex-col px-3 py-4">
+      {/* The list scrolls on its own; the account stays pinned below it. */}
+      <nav aria-label={t('Glavna navigacija')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
         <div className="grid gap-1">
           {primaryLinks.map((item) => (
             <DestinationLink key={item.to} item={item} pathname={pathname} onNavigate={onNavigate} />
           ))}
         </div>
 
-        <div className="mt-3 border-t border-rp-line pt-3">
-          <button
-            type="button"
-            aria-expanded={studyExpanded}
-            aria-controls={studyId}
-            onClick={() => setStudyOverride((value) => !(value ?? hasStudyRoute))}
-            className={`flex min-h-11 w-full items-center justify-between border-l-2 px-3 py-2.5 text-left text-body font-semibold transition-colors hover:text-rp-text ${hasStudyRoute ? 'border-rp-accent text-rp-text' : 'border-transparent text-rp-muted'}`}
-          >
-            <span className="flex items-center gap-3">
-              <NavIcon name="book" className={`h-[18px] w-[18px] ${hasStudyRoute ? 'text-rp-accent' : ''}`} />
-              {t('Učenje')}
-            </span>
-            <ChevronDownIcon className={`h-4 w-4 transition-transform duration-150 ${studyExpanded ? 'rotate-180' : ''}`} />
-          </button>
-          {studyExpanded && (
-            <div id={studyId} className="ml-5 grid border-l border-rp-line py-1 pl-2">
-              {studyLinks.map((item) => (
-                <DestinationLink key={item.to} item={item} pathname={pathname} onNavigate={onNavigate} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-auto border-t border-rp-line pt-3">
-          <ul className="grid gap-1">
-            {COMMUNITY_LINKS.map((item) => (
-              <li key={item.to}>
-                <DestinationLink item={item} pathname={pathname} onNavigate={onNavigate} />
-              </li>
-            ))}
-          </ul>
+        <div className="mt-3 grid gap-1 border-t border-rp-line pt-3">
+          {groups.map((group) => {
+            const expanded = openGroup === group.id;
+            const holdsCurrent = currentGroup === group.id;
+            return (
+              <div key={group.id}>
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={`nav-${group.id}`}
+                  onClick={() => setChoice({ for: currentGroup, open: expanded ? null : group.id })}
+                  className={`flex min-h-11 w-full items-center gap-2 px-3 py-2.5 text-left text-body font-semibold transition-colors hover:text-rp-text ${holdsCurrent ? 'text-rp-text' : 'text-rp-muted'}`}
+                >
+                  <ChevronRightIcon className={`h-4 w-4 shrink-0 transition-transform duration-150 ${expanded ? 'rotate-90' : ''} ${holdsCurrent ? 'text-rp-accent' : ''}`} />
+                  {t(group.label)}
+                </button>
+                {expanded && (
+                  <ul id={`nav-${group.id}`} className="mb-1 ml-5 grid border-l border-rp-line pl-2">
+                    {group.links.map((item) => (
+                      <li key={item.to}>
+                        <DestinationLink item={item} pathname={pathname} onNavigate={onNavigate} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
         </div>
       </nav>
       <div className="shrink-0 px-3 pb-3">
