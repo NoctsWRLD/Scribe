@@ -108,6 +108,11 @@ const featureMessages = {
   'Kartice iz tega zapiska ostanejo.': ['Cards made from this note stay.', 'Karten aus dieser Notiz bleiben.', 'Le carte create da questo appunto restano.', 'Kartice iz ove bilješke ostaju.'],
   'Ustvarim novo kodo?': ['Create a new code?', 'Neuen Code erstellen?', 'Creare un nuovo codice?', 'Stvoriti novi kod?'],
   'Stara koda takoj neha delovati. Prijatelji, ki jih že imaš, ostanejo.': ['The old code stops working at once. Friends you already have stay.', 'Der alte Code funktioniert sofort nicht mehr. Bestehende Freunde bleiben.', 'Il vecchio codice smette subito di funzionare. Gli amici che hai già restano.', 'Stari kod odmah prestaje raditi. Prijatelji koje već imaš ostaju.'],
+  'Uredi sliko': ['Edit picture', 'Bild bearbeiten', 'Modifica immagine', 'Uredi sliku'],
+  'Povleci sliko, da jo premakneš, z drsnikom jo povečaš.': ['Drag the picture to move it; use the slider to zoom.', 'Ziehe das Bild, um es zu verschieben; mit dem Regler zoomst du.', "Trascina l'immagine per spostarla; usa il cursore per ingrandirla.", 'Povuci sliku da je pomakneš, klizačem je povećaš.'],
+  'Položaj slike: premakni jo s puščicami': ['Picture position: move it with the arrow keys', 'Bildposition: mit den Pfeiltasten verschieben', "Posizione dell'immagine: spostala con le frecce", 'Položaj slike: pomakni je strelicama'],
+  'Povečava': ['Zoom', 'Zoom', 'Zoom', 'Povećanje'],
+  'Shrani sliko': ['Save picture', 'Bild speichern', 'Salva immagine', 'Spremi sliku'],
   'Shranjevanje ni uspelo. Poskusi znova.': ['Saving failed. Try again.', 'Speichern fehlgeschlagen. Versuche es erneut.', 'Salvataggio non riuscito. Riprova.', 'Spremanje nije uspjelo. Pokušaj ponovno.'],
 
   /* ── Form validation (replaces the browser's own messages) ───────────── */

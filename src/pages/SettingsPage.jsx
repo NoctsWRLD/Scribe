@@ -13,6 +13,7 @@ import LanguageSelect from '../components/LanguageSelect';
 import Select from '../components/Select';
 import { ACCENTS, TEXT_SIZES, THEMES } from '../utils/themes';
 import Avatar from '../components/Avatar';
+import AvatarEditor from '../components/AvatarEditor';
 import { makeAvatar } from '../utils/avatar';
 import { useNotes } from '../hooks/useStudy';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
@@ -100,6 +101,7 @@ export default function SettingsPage() {
 
   const [photoNote, setPhotoNote] = useState(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
   const photoInputRef = useRef(null);
   const hasPassword = currentUser?.providerData?.some((provider) => provider.providerId === 'password');
 
@@ -152,20 +154,25 @@ export default function SettingsPage() {
     }
   }
 
-  async function handlePhoto(event) {
+  function handlePhoto(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setPhotoNote(null);
+    setPhotoNote(file.type.startsWith('image/') ? null : bad(t('Izberi sliko (JPG, PNG ali WebP).')));
+    if (file.type.startsWith('image/')) setPhotoFile(file);
+  }
+
+  async function savePhoto(crop) {
     setPhotoBusy(true);
     try {
-      await updatePhoto(await makeAvatar(file));
+      await updatePhoto(await makeAvatar(photoFile, crop));
       setPhotoNote(good(t('Slika je shranjena.')));
     } catch (error) {
       console.error('Slike ni bilo mogoče shraniti:', error);
       setPhotoNote(bad(error.message === 'not-image' ? t('Izberi sliko (JPG, PNG ali WebP).') : t('Slike ni bilo mogoče shraniti. Poskusi z manjšo sliko.')));
     } finally {
       setPhotoBusy(false);
+      setPhotoFile(null);
     }
   }
 
@@ -359,6 +366,7 @@ export default function SettingsPage() {
           </div>
           <Note note={photoNote} />
         </div>
+        {photoFile && <AvatarEditor file={photoFile} saving={photoBusy} onCancel={() => setPhotoFile(null)} onSave={savePhoto} />}
         <form onSubmit={handleProfileSave} className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label" htmlFor="settings-name">{t('Ime')}</label>
