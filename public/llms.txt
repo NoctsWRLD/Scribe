@@ -26,7 +26,8 @@ Aplikacija je zaščitena in zahteva prijavo. Ob prijavi so na voljo:
 - **Predmeti** — predmeti z lastno barvo in napredkom.
 - **Preverjanja** — testi in izpiti z odštevanjem.
 - **Kartice** — učenje s karticami, ki si zapise, kaj znaš.
-- **Urnik** — teden po dnevih, z možnostjo uvoza urnika iz fotografije.
+- **Koledar** — naloge, preverjanja in dogodki po dnevih v tednu.
+- **Urnik** — šolske ure, ki se ponavljajo vsak teden.
 - **Klepet** — kanali, predmetni kanali in neposredna sporočila.
 - **Prijatelji** — iskanje sošolca po 6-mestni prijateljski kodi ali po imenu.
 - **Nastavitve** — profil, e-pošta, geslo, prijateljska koda, videz, učne nastavitve, izvoz in uvoz podatkov, brisanje računa.

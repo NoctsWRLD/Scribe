@@ -4,7 +4,6 @@ import { useSubjects, useTasks } from '../hooks/useFirestore';
 import { useExams, useScheduleEvents } from '../hooks/useStudy';
 import TaskModal from '../components/TaskModal';
 import Modal from '../components/Modal';
-import Timetable from '../components/Timetable';
 import { getSubjectColor } from '../utils/colors';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, TrashIcon } from '../components/icons';
 import { getWeekStart } from '../utils/rail';
@@ -116,7 +115,7 @@ export default function SchedulePage() {
   return (
     <div className="space-y-6">
       <section className="rise margin-rule">
-        <h1 className="text-page text-rp-text">{t('Urnik')}</h1>
+        <h1 className="text-page text-rp-text">{t('Koledar')}</h1>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1">
             <button
@@ -203,8 +202,6 @@ export default function SchedulePage() {
           })}
         </ol>
       </section>
-
-      <Timetable subjects={subjects} />
 
       <TaskModal
         isOpen={Boolean(editTask)}

@@ -13,7 +13,7 @@ import { useSeo, useJsonLd } from '../hooks/useSeo';
 const FEATURES = [
   { icon: TaskIcon, title: 'Naloge z roki', copy: 'Vsaka naloga ima predmet in rok. Označiš jih več hkrati in potrdiš z enim gumbom.' },
   { icon: ExamIcon, title: 'Odštevanje do testa', copy: 'Vpišeš datum testa in vidiš, koliko dni ti ostane za učenje.' },
-  { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge, testi in dogodki po dnevih, pod njimi tvoj šolski urnik po urah.' },
+  { icon: CalendarIcon, title: 'Teden na enem zaslonu', copy: 'Naloge, testi in dogodki po dnevih v koledarju, šolske ure pa v urniku.' },
   { icon: CardIcon, title: 'Kartice za ponavljanje', copy: 'Vprašanje, odgovor na glas, preverba. Kar znaš, se umakne.' },
   { icon: ClockIcon, title: 'Časovnik za fokus', copy: '25 minut za eno stvar. Vsaka končana seja se zapiše.' },
   { icon: NoteIcon, title: 'Zapiski iz PDF in Worda', copy: 'Naložiš snov, Gemini pa iz nje naredi zapiske. Datoteka ostane v brskalniku, pošlje se le besedilo.' },
