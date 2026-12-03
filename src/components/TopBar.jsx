@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import Logo from './Logo';
 import { MenuIcon } from './icons';
+import NotificationBell from './NotificationBell';
 
 export default function TopBar({ onOpenMenu }) {
   const { t } = useI18n();
@@ -13,13 +14,16 @@ export default function TopBar({ onOpenMenu }) {
           <Logo size={27} />
           <span className="font-display text-[16px] font-semibold tracking-tight text-rp-text">Scribe</span>
         </Link>
+        <div className="ml-auto">
+          <NotificationBell />
+        </div>
         <button
           id="mobile-menu-button"
           type="button"
           onClick={onOpenMenu}
           aria-label={t('Odpri meni')}
           aria-haspopup="dialog"
-          className="btn btn-icon ml-auto"
+          className="btn btn-icon"
         >
           <MenuIcon className="h-5 w-5" />
         </button>

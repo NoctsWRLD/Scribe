@@ -6,6 +6,8 @@ import { useI18n } from '../i18n';
 import SideNav from './SideNav';
 import TopBar from './TopBar';
 import { useReminders } from '../hooks/useReminders';
+import { NotificationsProvider } from '../contexts/NotificationsContext';
+import VerifyEmailBanner from './VerifyEmailBanner';
 
 export default function AppShell({ children }) {
   const location = useLocation();
@@ -17,6 +19,7 @@ export default function AppShell({ children }) {
   useSeo({ title: t(getPageTitle(location.pathname)), path: location.pathname });
 
   return (
+    <NotificationsProvider>
     <div className={`flex bg-rp-canvas ${isChat ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       <a
         href="#main-content"
@@ -31,6 +34,7 @@ export default function AppShell({ children }) {
       />
       <div className={`flex min-w-0 flex-1 flex-col lg:ml-60 ${isChat ? 'h-dvh' : 'min-h-dvh'}`}>
         <TopBar onOpenMenu={() => setMenuOpen(true)} />
+        <VerifyEmailBanner />
         <main
           id="main-content"
           className={isChat
@@ -41,5 +45,6 @@ export default function AppShell({ children }) {
         </main>
       </div>
     </div>
+    </NotificationsProvider>
   );
 }

@@ -442,7 +442,13 @@ service cloud.firestore {
     match /chats/{chatId}/messages/{messageId} {
       allow read: if canAccessChat(chatId);
       allow create: if canAccessChat(chatId)
-        && request.resource.data.keys().hasOnly(['text', 'senderId', 'senderName', 'senderInitial', 'timestamp', 'fileURL', 'fileName', 'fileType', 'fileSize'])
+        && request.resource.data.keys().hasOnly(['text', 'senderId', 'senderName', 'senderInitial', 'timestamp', 'fileURL', 'fileName', 'fileType', 'fileSize', 'mentions'])
+        // @mentions only in channels: a private chat must never become readable by a third person.
+        && (!('mentions' in request.resource.data) || (
+          request.resource.data.mentions is list
+          && request.resource.data.mentions.size() <= 10
+          && (chatId == 'general' || chatId.matches('^(subject|school)_.+$'))
+        ))
         && request.resource.data.keys().hasAll(['text', 'senderId', 'senderName', 'senderInitial', 'timestamp'])
         && request.resource.data.senderId == request.auth.uid
         && request.resource.data.senderName is string
@@ -632,6 +638,23 @@ service cloud.firestore {
         && request.resource.data.days.size() <= 14
         && request.resource.data.minutesPerDay in [20, 40, 60, 90]
         && request.resource.data.updatedAt is timestamp;
+      allow delete: if owns(uid);
+    }
+
+    // A message that mentions you can be found from anywhere (the notification bell).
+    match /{path=**}/messages/{messageId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.mentions;
+    }
+
+    // What the student has read: per chat, the time it was last opened, and
+    // when the notification list was last looked at. One document per account.
+    match /readState/{uid} {
+      allow read: if owns(uid) || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'chats', 'seenAt'])
+        && request.resource.data.uid == uid
+        && (!('chats' in request.resource.data) || (request.resource.data.chats is map && request.resource.data.chats.size() <= 300))
+        && (!('seenAt' in request.resource.data) || request.resource.data.seenAt is timestamp);
       allow delete: if owns(uid);
     }
 

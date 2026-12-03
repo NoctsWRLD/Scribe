@@ -8,6 +8,31 @@ import { db } from '../firebaseDb';
 import { useAuth } from '../contexts/AuthContext';
 import { requestPairId } from '../utils/friendCode';
 
+/**
+ * onSnapshot that starts again after a refusal. Right after an account is
+ * created, a listener can reach Firestore before the new sign-in does, and a
+ * refused listener never recovers on its own.
+ */
+function resilientSnapshot(target, onNext, label) {
+  let stop = () => {};
+  let timer = null;
+  let attempts = 0;
+  const start = () => {
+    stop = onSnapshot(target, onNext, (err) => {
+      console.error(`${label}:`, err);
+      if (err?.code === 'permission-denied' && attempts < 3) {
+        attempts += 1;
+        timer = window.setTimeout(start, 1500 * attempts);
+      }
+    });
+  };
+  start();
+  return () => {
+    window.clearTimeout(timer);
+    stop();
+  };
+}
+
 // ─── User profile (Firestore) ─────────────────────────────────────────────────
 export function useUserProfile(uid) {
   const [profile, setProfile] = useState(null);
@@ -120,16 +145,8 @@ export function useFriends() {
       return map;
     };
 
-    const unsubSent = onSnapshot(
-      qSent,
-      (snap) => setSent(toMap(snap)),
-      (err) => console.error('useFriends (poslano):', err),
-    );
-    const unsubRecv = onSnapshot(
-      qRecv,
-      (snap) => setReceived(toMap(snap)),
-      (err) => console.error('useFriends (prejeto):', err),
-    );
+    const unsubSent = resilientSnapshot(qSent, (snap) => setSent(toMap(snap)), 'useFriends (poslano)');
+    const unsubRecv = resilientSnapshot(qRecv, (snap) => setReceived(toMap(snap)), 'useFriends (prejeto)');
 
     return () => { unsubSent(); unsubRecv(); };
   }, [currentUser]);
@@ -160,9 +177,9 @@ export function useFriendRequests() {
       where('toUid', '==', currentUser.uid),
       where('status', '==', 'pending')
     );
-    const unsub = onSnapshot(q, (snap) => {
+    const unsub = resilientSnapshot(q, (snap) => {
       setRequests(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-    });
+    }, 'useFriendRequests');
     return unsub;
   }, [currentUser]);
 
@@ -181,9 +198,9 @@ export function useSentRequests() {
       where('fromUid', '==', currentUser.uid),
       where('status', '==', 'pending')
     );
-    const unsub = onSnapshot(q, (snap) => {
+    const unsub = resilientSnapshot(q, (snap) => {
       setSent(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-    });
+    }, 'useSentRequests');
     return unsub;
   }, [currentUser]);
 
@@ -301,7 +318,7 @@ export async function deleteFriendRequest(reqId) {
 }
 
 // ─── Send text message ────────────────────────────────────────────────────────
-export async function sendMessage(chatId, user, text, fileData = null) {
+export async function sendMessage(chatId, user, text, fileData = null, mentions = []) {
   const clean = text.trim().slice(0, 2000);
   if (!clean && !fileData) return;
   const senderName = user.displayName || 'Učenec';
@@ -323,6 +340,7 @@ export async function sendMessage(chatId, user, text, fileData = null) {
       senderInitial: (senderName[0] || '?').toUpperCase(),
       timestamp: serverTimestamp(),
       ...(fileData || {}),
+      ...(mentions.length ? { mentions: mentions.slice(0, 10) } : {}),
     });
     transaction.set(throttleRef, { uid: user.uid, lastSentAt: serverTimestamp(), messageId: messageRef.id });
   });

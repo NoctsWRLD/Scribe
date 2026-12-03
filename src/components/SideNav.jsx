@@ -7,9 +7,11 @@ import { useSubjects } from '../hooks/useFirestore';
 import Logo from './Logo';
 import NavIcon from './NavIcon';
 import Avatar from './Avatar';
+import NotificationBell from './NotificationBell';
+import { useNotifications } from '../contexts/NotificationsContext';
 import { ChevronDownIcon, ChevronRightIcon, GearIcon, LogOutIcon, UserIcon, XIcon } from './icons';
 
-function DestinationLink({ item, pathname, onNavigate }) {
+function DestinationLink({ item, pathname, onNavigate, badge = 0 }) {
   const { t } = useI18n();
   const active = isPathActive(pathname, item.to);
   return (
@@ -25,7 +27,18 @@ function DestinationLink({ item, pathname, onNavigate }) {
     >
       <NavIcon name={item.icon} className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-rp-accent' : ''}`} />
       {t(item.label)}
+      {badge > 0 && <CountBadge count={badge} />}
     </NavLink>
+  );
+}
+
+function CountBadge({ count }) {
+  const { t } = useI18n();
+  return (
+    <span className="tnum ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-rp-accent px-1.5 text-caption font-bold text-rp-accent-ink">
+      {count > 9 ? '9+' : count}
+      <span className="sr-only"> {t('neprebranih')}</span>
+    </span>
   );
 }
 
@@ -135,6 +148,8 @@ function AccountDropdown() {
 
 function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubjects }) {
   const { t } = useI18n();
+  const { unreadChats } = useNotifications();
+  const badgeFor = (item) => (item.to === '/chat' ? unreadChats.size : 0);
   const allowed = (item) => hasSubjects || !NEEDS_SUBJECT.includes(item.to);
   const primaryLinks = PRIMARY_LINKS.filter(allowed);
   const groups = NAV_GROUPS
@@ -152,6 +167,7 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
           <Logo size={28} />
           <span className="font-display text-[17px] font-semibold tracking-tight text-rp-text">Scribe</span>
         </Link>
+        {!onClose && <NotificationBell placement="left" />}
         {onClose && (
             <button ref={closeButtonRef} type="button" onClick={onClose} aria-label={t('Zapri meni')} className="btn btn-icon lg:hidden">
             <XIcon className="h-5 w-5" />
@@ -183,7 +199,9 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
                   <ChevronRightIcon className={`h-4 w-4 shrink-0 transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`} />
                   {t(group.label)}
                   {/* A closed folder that holds the current page gets a dot, so "you are here" never reads as a stuck hover. */}
-                  {holdsCurrent && !expanded && (
+                  {!expanded && group.links.reduce((sum, item) => sum + badgeFor(item), 0) > 0 ? (
+                    <CountBadge count={group.links.reduce((sum, item) => sum + badgeFor(item), 0)} />
+                  ) : holdsCurrent && !expanded && (
                     <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-rp-accent" aria-hidden="true" />
                   )}
                 </button>
@@ -191,7 +209,7 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
                   <ul id={`nav-${group.id}`} className="mb-1 ml-5 grid border-l border-rp-line pl-2">
                     {group.links.map((item) => (
                       <li key={item.to}>
-                        <DestinationLink item={item} pathname={pathname} onNavigate={onNavigate} />
+                        <DestinationLink item={item} pathname={pathname} onNavigate={onNavigate} badge={badgeFor(item)} />
                       </li>
                     ))}
                   </ul>

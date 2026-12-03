@@ -360,3 +360,11 @@ export function RouteIcon({ className }) {
     </svg>
   );
 }
+
+export function BellIcon({ className }) {
+  return (
+    <svg {...base(className)}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 20.5a2.2 2.2 0 0 0 4 0" />
+    </svg>
+  );
+}

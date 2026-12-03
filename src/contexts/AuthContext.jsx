@@ -52,7 +52,34 @@ export function AuthProvider({ children }) {
         await saveConsent(result.user.uid, consent).catch((error) => console.error('Soglasje ni shranjeno:', error));
       }
     }
+    // The account works at once; the banner in the app asks to confirm the address.
+    await sendVerification().catch((error) => console.warn('Potrditvena e-pošta ni poslana:', error));
     return result;
+  }
+
+  /**
+   * Send the "confirm your e-mail" link, in the app's language. The link
+   * returns to the app; a site whose domain Firebase does not list gets the
+   * plain link instead of failing.
+   */
+  async function sendVerification() {
+    const auth = await getAuthInstance();
+    const { sendEmailVerification } = await import('firebase/auth');
+    auth.languageCode = document.documentElement.lang || 'sl';
+    try {
+      await sendEmailVerification(auth.currentUser, { url: `${window.location.origin}${import.meta.env.BASE_URL}dashboard` });
+    } catch (error) {
+      if (!String(error?.code).includes('continue-uri')) throw error;
+      await sendEmailVerification(auth.currentUser);
+    }
+  }
+
+  /** Ask Firebase again after the student clicked the link; true when the address is confirmed. */
+  async function refreshVerification() {
+    const auth = await getAuthInstance();
+    await auth.currentUser.reload();
+    if (auth.currentUser.emailVerified) await auth.currentUser.getIdToken(true);
+    return auth.currentUser.emailVerified;
   }
 
   /** Google sign-in. A new account still passes the consent screen before the app. */
@@ -241,6 +268,8 @@ export function AuthProvider({ children }) {
     changeEmail,
     changePassword,
     deleteAccount,
+    sendVerification,
+    refreshVerification,
   };
 
   // The children render straight away. Waiting for the session would hold

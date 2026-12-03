@@ -78,6 +78,11 @@ export default function PrivacyPage() {
           imenom avtorja. V dvoboju igralci vidijo tvoje ime in točke. Kdor ima kodo, lahko vidi ime
           razreda oziroma dvoboja, zato kodo deli le s sošolci.
         </p>
+        <p>
+          Če koga omeniš v kanalu (@ime), sporočilo vidi tudi on v svojih obvestilih. V zasebnih
+          pogovorih omemb ni. Scribe si zapomni, kdaj je bil posamezen pogovor in seznam obvestil
+          nazadnje odprt, da ve, kaj je novo; to vidiš samo ti.
+        </p>
 
         <h2>Zakaj jih zbiramo in na kateri podlagi</h2>
         <p>

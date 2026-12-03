@@ -529,8 +529,8 @@ export default function SettingsPage() {
         <div className="mt-4">
           <Toggle
             id="pref-reminders"
-            title={t('Opomniki pred roki in testi')}
-            description={t('Obvestilo dan pred rokom naloge in dva dni pred preverjanjem. Deluje, ko je Scribe odprt ali nameščen.')}
+            title={t('Obvestila v brskalniku')}
+            description={t('Omembe, zasebna sporočila, roki nalog in preverjanja (toliko dni prej, kot je izbrano pri »Opozori na rok«). Delujejo, ko je Scribe odprt ali nameščen.')}
             checked={reminders}
             onChange={handleReminders}
           />

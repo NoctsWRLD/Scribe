@@ -33,7 +33,7 @@ import { db } from '../firebaseDb';
 import { validatePassword } from '../utils/password';
 
 /** Collections that belong to one account and are deleted with it. */
-const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades', 'plans'];
+const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades', 'plans', 'readState'];
 
 /** Confirm the current password before a sensitive change. */
 export async function reauthenticate(user, password) {

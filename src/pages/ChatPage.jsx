@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMessages, useFriends, sendMessage, deleteMessage, getDmChatId } from '../hooks/useChat';
@@ -7,6 +7,8 @@ import { useI18n } from '../i18n';
 import { safeHttpsUrl } from '../utils/safeUrl';
 import { schoolChatId } from '../utils/chatChannels';
 import { ChatIcon, MenuIcon, PlusIcon, TrashIcon, XIcon } from '../components/icons';
+import { useNotifications } from '../contexts/NotificationsContext';
+import { insertMention, mentionQuery, mentionedUids, splitMentions, suggestPeople } from '../utils/mentions';
 
 /** Messages closer together than this, from the same person, share a header. */
 const GROUP_GAP_MS = 5 * 60 * 1000;
@@ -52,7 +54,7 @@ function Attachment({ msg, isOwn }) {
   );
 }
 
-function Message({ msg, isOwn, showHeader, timeLabel, onDelete }) {
+function Message({ msg, isOwn, showHeader, timeLabel, onDelete, names, mentionsMe }) {
   const { t } = useI18n();
   return (
     <li className={`group flex gap-2.5 ${isOwn ? 'flex-row-reverse' : ''} ${showHeader ? 'mt-4 first:mt-0' : 'mt-1'}`}>
@@ -72,9 +74,11 @@ function Message({ msg, isOwn, showHeader, timeLabel, onDelete }) {
               <p
                 className={`whitespace-pre-wrap break-words rounded-lg px-3.5 py-2 text-body ${
                   isOwn ? 'rounded-br-xs bg-rp-mark text-rp-mark-ink' : 'rounded-bl-xs bg-rp-raised text-rp-text'
-                }`}
+                } ${mentionsMe ? 'ring-1 ring-rp-accent' : ''}`}
               >
-                {msg.text}
+                {splitMentions(msg.text, names).map((part, index) => (part.mention
+                  ? <strong key={index} className={`font-semibold ${isOwn ? '' : 'text-rp-accent'}`}>{part.text}</strong>
+                  : <span key={index}>{part.text}</span>))}
               </p>
             )}
             {msg.fileURL && <Attachment msg={msg} isOwn={isOwn} />}
@@ -95,9 +99,8 @@ function Message({ msg, isOwn, showHeader, timeLabel, onDelete }) {
   );
 }
 
-function MessageList({ chatId, currentUser }) {
+function MessageList({ chatId, currentUser, messages, loading, names }) {
   const { t, localeTag } = useI18n();
-  const { messages, loading } = useMessages(chatId);
   const scrollRef = useRef(null);
 
   // Stay at the newest message. Layout effect, so the list never paints at
@@ -144,6 +147,8 @@ function MessageList({ chatId, currentUser }) {
               isOwn={msg.senderId === currentUser.uid}
               showHeader={Boolean(showHeader)}
               timeLabel={at ? timeFormat.format(new Date(at)) : t('zdaj')}
+              names={names}
+              mentionsMe={Array.isArray(msg.mentions) && msg.mentions.includes(currentUser.uid)}
               onDelete={(id) => {
                 confirmDialog({ title: t('Izbrišem to sporočilo?') }).then((ok) => ok && deleteMessage(chatId, id));
               }}
@@ -159,9 +164,12 @@ function MessageList({ chatId, currentUser }) {
  * The composer. It takes focus as soon as a conversation opens — opening a
  * chat means you are about to write — and keeps it after sending.
  */
-function Composer({ chatId, currentUser, roomName, autoFocus }) {
+function Composer({ chatId, currentUser, roomName, autoFocus, people }) {
   const { t } = useI18n();
   const [text, setText] = useState('');
+  const [mention, setMention] = useState(null);
+  const [highlight, setHighlight] = useState(0);
+  const suggestions = mention && people.length ? suggestPeople(people, mention.query) : [];
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const inputRef = useRef(null);
@@ -207,8 +215,9 @@ function Composer({ chatId, currentUser, roomName, autoFocus }) {
     setSending(true);
     setFailed(false);
     try {
-      await sendMessage(chatId, currentUser, text);
+      await sendMessage(chatId, currentUser, text, null, people.length ? mentionedUids(text, people) : []);
       setText('');
+      setMention(null);
       setCooldownUntil(Date.now() + 2000);
     } catch (error) {
       if (error.code === 'chat/rate-limit') setCooldownUntil(lastAttemptRef.current + 2000);
@@ -223,13 +232,44 @@ function Composer({ chatId, currentUser, roomName, autoFocus }) {
     }
   }
 
+  function updateText(value, caret) {
+    setText(value);
+    setMention(people.length ? mentionQuery(value, caret) : null);
+    setHighlight(0);
+  }
+
+  function pick(person) {
+    const next = insertMention(text, mention.start, inputRef.current?.selectionStart ?? text.length, person.name);
+    setText(next.text);
+    setMention(null);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(next.caret, next.caret);
+    });
+  }
+
   return (
-    <form onSubmit={send} className="shrink-0 border-t border-rp-line bg-rp-canvas px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
+    <form onSubmit={send} className="relative shrink-0 border-t border-rp-line bg-rp-canvas px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]">
       {failed && (
         <p className="mb-2 text-small text-rp-danger" role="alert">{t('Sporočilo ni bilo poslano. Poskusi znova.')}</p>
       )}
       {cooldownRemaining > 0 && (
         <p className="mb-2 text-small text-rp-muted" role="status">{t('Počakaj trenutek pred naslednjim sporočilom.')}</p>
+      )}
+      {suggestions.length > 0 && (
+        <ul id="mention-list" role="listbox" aria-label={t('Omeni')} className="floating absolute bottom-full left-4 z-20 mb-1 w-64 p-1">
+          {suggestions.map((person, index) => (
+            <li key={person.uid} role="option" aria-selected={index === highlight}>
+              <button
+                type="button"
+                onMouseDown={(event) => { event.preventDefault(); pick(person); }}
+                className={`flex w-full items-center gap-2 px-2.5 py-2 text-left text-body ${index === highlight ? 'bg-rp-overlay text-rp-text' : 'text-rp-subtle'}`}
+              >
+                <span className="text-rp-accent">@</span>{person.name}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="flex items-end gap-2">
         <label htmlFor="chat-composer" className="sr-only">{t('Sporočilo za {room}', { room: roomName })}</label>
@@ -237,10 +277,30 @@ function Composer({ chatId, currentUser, roomName, autoFocus }) {
           id="chat-composer"
           ref={inputRef}
           value={text}
-          onChange={(event) => setText(event.target.value.slice(0, 2000))}
+          onChange={(event) => updateText(event.target.value.slice(0, 2000), event.target.selectionStart)}
           onKeyDown={(event) => {
+            if (suggestions.length) {
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setHighlight((value) => (value + (event.key === 'ArrowDown' ? 1 : suggestions.length - 1)) % suggestions.length);
+                return;
+              }
+              if (event.key === 'Enter' || event.key === 'Tab') {
+                event.preventDefault();
+                pick(suggestions[highlight]);
+                return;
+              }
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setMention(null);
+                return;
+              }
+            }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) send(event);
           }}
+          aria-autocomplete={people.length ? 'list' : undefined}
+          aria-controls={suggestions.length ? 'mention-list' : undefined}
+          aria-expanded={people.length ? suggestions.length > 0 : undefined}
           placeholder={t('Sporočilo za {room}', { room: roomName })}
           rows={1}
           enterKeyHint="send"
@@ -254,7 +314,8 @@ function Composer({ chatId, currentUser, roomName, autoFocus }) {
   );
 }
 
-function RoomButton({ label, active, onClick, marker }) {
+function RoomButton({ label, active, onClick, marker, unread, mentioned }) {
+  const { t } = useI18n();
   return (
     <li>
       <button
@@ -262,18 +323,24 @@ function RoomButton({ label, active, onClick, marker }) {
         onClick={onClick}
         aria-current={active ? 'true' : undefined}
         className={`relative flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-body transition-colors ${
-          active ? 'font-semibold text-rp-accent' : 'text-rp-subtle hover:bg-rp-overlay hover:text-rp-text'
+          active ? 'font-semibold text-rp-accent' : unread ? 'font-semibold text-rp-text hover:bg-rp-overlay' : 'text-rp-subtle hover:bg-rp-overlay hover:text-rp-text'
         }`}
       >
         {active && <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-rp-accent" aria-hidden="true" />}
         <span className="w-4 shrink-0 text-center text-rp-muted" aria-hidden="true">{marker}</span>
         <span className="truncate">{label}</span>
+        {mentioned ? (
+          <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-rp-accent px-1 text-caption font-bold text-rp-accent-ink">@<span className="sr-only"> {t('omemba')}</span></span>
+        ) : unread && !active && (
+          <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-rp-accent"><span className="sr-only">{t('neprebrano')}</span></span>
+        )}
       </button>
     </li>
   );
 }
 
 function RoomList({ rooms, activeChatId, onSelect }) {
+  const { unreadChats, mentionChats } = useNotifications();
   const { t } = useI18n();
   const navigate = useNavigate();
   const groups = [
@@ -297,6 +364,8 @@ function RoomList({ rooms, activeChatId, onSelect }) {
                   label={room.name}
                   marker={room.kind === 'dm' ? (room.name[0] || '?').toUpperCase() : '#'}
                   active={room.id === activeChatId}
+                  unread={unreadChats.has(room.id)}
+                  mentioned={mentionChats.has(room.id) && room.id !== activeChatId}
                   onClick={() => onSelect(room)}
                 />
               ))}
@@ -341,11 +410,37 @@ export default function ChatPage() {
   // friends page.
   const dmUid = searchParams.get('dm');
   const dmRoom = dmUid ? rooms.find((room) => room.uid === dmUid) : null;
-  const active = dmRoom || rooms.find((room) => room.id === selectedId) || rooms[0];
+  // /chat?room=<chatId> comes from a notification.
+  const roomParam = searchParams.get('room');
+  const paramRoom = roomParam ? rooms.find((room) => room.id === roomParam) : null;
+  const active = dmRoom || paramRoom || rooms.find((room) => room.id === selectedId) || rooms[0];
+  const { messages, loading } = useMessages(active.id);
+  const { latest, markChatRead } = useNotifications();
+
+  // People to @mention in a channel: friends and whoever wrote here recently.
+  const people = useMemo(() => {
+    if (active.kind === 'dm') return [];
+    const byUid = new Map(friends.map((friend) => [friend.uid, { uid: friend.uid, name: friend.displayName }]));
+    for (const message of messages) if (message.senderName) byUid.set(message.senderId, { uid: message.senderId, name: message.senderName });
+    byUid.delete(currentUser.uid);
+    return [...byUid.values()].filter((person) => person.name);
+  }, [active.kind, friends, messages, currentUser.uid]);
+  const names = useMemo(() => [...people.map((person) => person.name), userProfile?.displayName, currentUser.displayName].filter(Boolean), [people, userProfile?.displayName, currentUser.displayName]);
+
+  // An open, visible chat is a read chat.
+  const newest = latest[active.id]?.id;
+  useEffect(() => {
+    function mark() {
+      if (!document.hidden) markChatRead(active.id);
+    }
+    mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => document.removeEventListener('visibilitychange', mark);
+  }, [active.id, newest, markChatRead]);
 
   function select(room) {
     setSelectedId(room.id);
-    if (dmUid) setSearchParams({}, { replace: true });
+    if (dmUid || roomParam) setSearchParams({}, { replace: true });
     setListOpen(false);
   }
 
@@ -400,8 +495,8 @@ export default function ChatPage() {
           </div>
         </header>
 
-        <MessageList chatId={active.id} currentUser={currentUser} />
-        <Composer chatId={active.id} currentUser={currentUser} roomName={active.name} autoFocus={!listOpen} />
+        <MessageList chatId={active.id} currentUser={currentUser} messages={messages} loading={loading} names={names} />
+        <Composer key={active.id} chatId={active.id} currentUser={currentUser} roomName={active.name} autoFocus={!listOpen} people={people} />
       </section>
     </div>
   );
