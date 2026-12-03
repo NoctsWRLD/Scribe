@@ -178,10 +178,14 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
                   aria-expanded={expanded}
                   aria-controls={`nav-${group.id}`}
                   onClick={() => setChoice({ for: currentGroup, open: expanded ? null : group.id })}
-                  className={`flex min-h-11 w-full items-center gap-2 px-3 py-2.5 text-left text-body font-semibold transition-colors hover:text-rp-text ${holdsCurrent ? 'text-rp-text' : 'text-rp-muted'}`}
+                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2.5 text-left text-body font-semibold text-rp-muted transition-colors hover:text-rp-text"
                 >
-                  <ChevronRightIcon className={`h-4 w-4 shrink-0 transition-transform duration-150 ${expanded ? 'rotate-90' : ''} ${holdsCurrent ? 'text-rp-accent' : ''}`} />
+                  <ChevronRightIcon className={`h-4 w-4 shrink-0 transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`} />
                   {t(group.label)}
+                  {/* A closed folder that holds the current page gets a dot, so "you are here" never reads as a stuck hover. */}
+                  {holdsCurrent && !expanded && (
+                    <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-rp-accent" aria-hidden="true" />
+                  )}
                 </button>
                 {expanded && (
                   <ul id={`nav-${group.id}`} className="mb-1 ml-5 grid border-l border-rp-line pl-2">
