@@ -53,7 +53,7 @@ export default function FocusTimer() {
   }
 
   return (
-    <section className="border-t border-rp-line pt-4" aria-label={t('Časovnik za učenje')}>
+    <section data-tour="focus" className="border-t border-rp-line pt-4" aria-label={t('Časovnik za učenje')}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-small font-semibold text-rp-muted">{isBreak ? t('Odmor') : t('Fokus')}</h2>
         <button type="button" onClick={switchMode} className="link-signal">
@@ -83,7 +83,7 @@ export default function FocusTimer() {
 
         <div className="min-w-0 flex-1">
           <p className="text-small leading-5 text-rp-muted" aria-live="polite">{message}</p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => {

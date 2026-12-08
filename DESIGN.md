@@ -130,6 +130,10 @@ the app, `text-page` is the ceiling — an interior screen never shouts.
 - **The study rail** is the product's one data graphic: a run of time whose
   segments are filled by how much of that time is claimed. It appears on the
   landing hero, the auth panel and the dashboard. Three places, no more.
+- **The first-visit guide** (`SpotlightTour`, steps in `contexts/TourContext`)
+  runs once per new account, spotlighting one `data-tour` target per step. It
+  is a modal: Escape closes it, focus stays in the panel, and closing records
+  `onboardingDone` on the profile. Settings → Vodič reruns it.
 
 ## 6. Components
 

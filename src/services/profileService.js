@@ -31,6 +31,8 @@ export async function ensureUserDocument(uid, { displayName, email } = {}) {
     school: '',
     photoURL: '',
     createdAt: serverTimestamp(),
+    // Seeded only here, so the first-visit guide knows this is a new account.
+    onboardingDone: false,
   });
 }
 
@@ -70,6 +72,7 @@ export async function createUserProfile(uid, { displayName, email, consent }) {
     school: '',
     photoURL: '',
     createdAt: serverTimestamp(),
+    onboardingDone: false,
     ...(consent ? { consent: { ...consent, acceptedAt: serverTimestamp() } } : {}),
   });
   // The sign-in listener may already have created it; overwriting would be refused.
@@ -115,4 +118,9 @@ export async function updateTimetable(uid, timetable) {
 /** Record that the terms were accepted, and how the age check was answered. */
 export async function saveConsent(uid, consent) {
   await setDoc(doc(db, 'users', uid), { consent: { ...consent, acceptedAt: serverTimestamp() } }, { merge: true });
+}
+
+/** Mark the first-login spotlight guide as completed so it only opens automatically once. */
+export async function setOnboardingDone(uid, done = true) {
+  await updateDoc(doc(db, 'users', uid), { onboardingDone: Boolean(done) });
 }

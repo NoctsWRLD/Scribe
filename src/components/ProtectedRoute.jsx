@@ -17,7 +17,7 @@ export default function ProtectedRoute({ children }) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 md:px-6 lg:pt-9" aria-busy="true">
         <div className="skel h-8 w-56" />
-        <div className="skel mt-4 h-4 w-80" />
+        <div className="skel mt-4 h-4 w-80 max-w-full" />
         <div className="skel mt-8 h-40 w-full" />
       </div>
     );

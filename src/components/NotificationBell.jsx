@@ -89,7 +89,11 @@ export default function NotificationBell({ placement = 'down' }) {
         <div
           role="region"
           aria-label={t('Obvestila')}
-          className={`floating modal-pop absolute z-50 w-[min(22rem,calc(100vw-2rem))] p-1.5 ${placement === 'left' ? 'left-0 top-full mt-2' : 'right-0 top-full mt-2'}`}
+          className={`floating modal-pop z-50 p-1.5 ${
+            placement === 'left'
+              ? 'absolute left-0 top-full mt-2 w-[min(22rem,calc(100vw-2rem))]'
+              : 'fixed inset-x-4 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[22rem]'
+          }`}
         >
           <p className="px-3 pb-1 pt-2 text-subtitle text-rp-text">{t('Obvestila')}</p>
           {items.length === 0 ? (

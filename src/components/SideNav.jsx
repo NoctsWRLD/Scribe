@@ -176,7 +176,7 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
       </div>
 
       {/* The list scrolls on its own; the account stays pinned below it. */}
-      <nav aria-label={t('Glavna navigacija')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+      <nav data-tour="nav-desktop" aria-label={t('Glavna navigacija')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
         <div className="grid gap-1">
           {primaryLinks.map((item) => (
             <DestinationLink key={item.to} item={item} pathname={pathname} onNavigate={onNavigate} />

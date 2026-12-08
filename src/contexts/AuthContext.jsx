@@ -152,6 +152,12 @@ export function AuthProvider({ children }) {
     await saveConsent(currentUser.uid, consent);
   }
 
+  async function completeOnboarding() {
+    if (!currentUser?.uid) return;
+    const { setOnboardingDone } = await import('../services/profileService');
+    await setOnboardingDone(currentUser.uid, true);
+  }
+
   /** Change the e-mail address of the account. */
   async function changeEmail(newEmail, password) {
     const auth = authRef.current || (await getAuthInstance());
@@ -262,6 +268,7 @@ export function AuthProvider({ children }) {
     updatePhoto,
     saveTimetable,
     acceptConsent,
+    completeOnboarding,
     logout,
     updateUserProfile,
     updatePreferences,

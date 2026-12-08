@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNotes } from '../hooks/useStudy';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
 import Select from '../components/Select';
-import { ChipIcon, ImageIcon, KeyIcon, SendIcon, SparkIcon, XIcon } from '../components/icons';
+import { ImageIcon, SendIcon, SparkIcon, XIcon } from '../components/icons';
 import { aiError, ask, visionChoice } from '../services/aiProviders';
 import { readImage } from '../utils/extractText';
 import { useI18n } from '../i18n';
@@ -10,12 +10,11 @@ import { useI18n } from '../i18n';
 // On-device models have a 2k-token window: keep the last few turns.
 const HISTORY = 6;
 
-/** The assistant's picture: one glyph per kind of AI, so the source shows at a glance. */
-function AiAvatar({ kind, size = 'h-9 w-9' }) {
-  const Icon = kind === 'custom' ? KeyIcon : kind === 'device' ? ChipIcon : SparkIcon;
+/** One picture for the assistant, whatever answers underneath. */
+function AiAvatar({ size = 'h-9 w-9' }) {
   return (
     <span className={`grid shrink-0 place-items-center rounded-full border border-rp-line-strong bg-rp-raised text-rp-accent ${size}`} aria-hidden="true">
-      <Icon className="h-[55%] w-[55%]" />
+      <SparkIcon className="h-[55%] w-[55%]" />
     </span>
   );
 }
@@ -93,15 +92,13 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-3xl flex-col lg:min-h-[calc(100dvh-6rem)]">
-      {/* The page title is the assistant itself: its picture, its name, and under it which AI answers. */}
+      {/* The page title is the assistant itself: its picture, its name, and the note it is reading. */}
       <section className="rise flex flex-1 flex-col">
         <div className="flex items-center justify-center gap-4">
-          <AiAvatar kind={model.kind} size="h-14 w-14" />
+          <AiAvatar size="h-14 w-14" />
           <div className="min-w-0">
             <h1 className="text-page text-rp-text">{t('Asistent')}</h1>
-            <p className="truncate text-small text-rp-muted">
-              {[model.label, note && t('o zapisku »{title}«', { title: note.title })].filter(Boolean).join(' · ')}
-            </p>
+            {note && <p className="truncate text-small text-rp-muted">{t('o zapisku »{title}«', { title: note.title })}</p>}
           </div>
         </div>
 
@@ -124,7 +121,7 @@ export default function AssistantPage() {
         <ol role="log" aria-live="polite" aria-label={t('Pogovor')} className="mt-6 grid gap-4">
           {messages.length === 0 && (
             <li className="flex items-start gap-2.5">
-              <AiAvatar kind={model.kind} size="h-8 w-8" />
+              <AiAvatar size="h-8 w-8" />
               <p className="rounded-lg rounded-bl-xs bg-rp-raised px-3.5 py-2 text-body text-rp-text">
                 {t('Živijo! Kaj se danes učiš? Na primer: »Razloži mi fotosintezo v treh stavkih.«')}
               </p>
@@ -140,7 +137,7 @@ export default function AssistantPage() {
             </li>
           ) : (
             <li key={index} className="flex items-start gap-2.5">
-              <AiAvatar kind={model.kind} size="h-8 w-8" />
+              <AiAvatar size="h-8 w-8" />
               <p className="sr-only">{t('Asistent')}:</p>
               <p className="max-w-[82%] whitespace-pre-wrap break-words rounded-lg rounded-bl-xs bg-rp-raised px-3.5 py-2 text-body text-rp-text md:max-w-[68%]">
                 {message.content || <span className="text-rp-muted">{t('Razmišljam …')}</span>}

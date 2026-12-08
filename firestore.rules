@@ -102,7 +102,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if owns(uid);
       allow create: if owns(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent', 'onboardingDone'])
         && request.resource.data.keys().hasAll(['displayName', 'email', 'school', 'photoURL', 'createdAt'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
@@ -120,10 +120,11 @@ service cloud.firestore {
         ))
         && (!('preferences' in request.resource.data) || validPreferences(request.resource.data.preferences))
         && (!('timetable' in request.resource.data) || validTimetable(request.resource.data.timetable))
-        && (!('consent' in request.resource.data) || validConsent(request.resource.data.consent));
+        && (!('consent' in request.resource.data) || validConsent(request.resource.data.consent))
+        && (!('onboardingDone' in request.resource.data) || request.resource.data.onboardingDone is bool);
       allow update: if owns(uid)
-        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'school', 'photoURL', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent'])
+        && request.resource.data.keys().hasOnly(['displayName', 'email', 'school', 'photoURL', 'createdAt', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent', 'onboardingDone'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'school', 'photoURL', 'theme', 'friendCode', 'preferences', 'locale', 'timetable', 'consent', 'onboardingDone'])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 60
         && request.resource.data.school is string
@@ -137,7 +138,8 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['preferences']) || validPreferences(request.resource.data.preferences))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || safeImageUrl(request.resource.data.photoURL))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['timetable']) || validTimetable(request.resource.data.timetable))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['consent']) || validConsent(request.resource.data.consent));
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['consent']) || validConsent(request.resource.data.consent))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['onboardingDone']) || request.resource.data.onboardingDone is bool);
       allow delete: if owns(uid);
     }
 

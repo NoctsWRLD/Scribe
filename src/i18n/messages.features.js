@@ -427,6 +427,22 @@ const featureMessages = {
   'Barva poudarka': ['Accent colour', 'Akzentfarbe', 'Colore di accento', 'Boja naglaska'],
   'Običajna': ['Normal', 'Normal', 'Normale', 'Uobičajena'],
   'Večja': ['Larger', 'Größer', 'Più grande', 'Veća'],
+
+  /* ── First-visit walkthrough ──────────────────────────────────────────── */
+  'Dobrodošel v Scribe': ['Welcome to Scribe', 'Willkommen bei Scribe', 'Benvenuto in Scribe', 'Dobro došao u Scribe'],
+  'Kratek sprehod skozi glavne dele. Predmeti, naloge, kartice in fokus so na enem mestu.': ['A short walk through the main parts. Subjects, tasks, flashcards and focus live in one place.', 'Ein kurzer Rundgang durch die wichtigsten Teile. Fächer, Aufgaben, Karteikarten und Fokus an einem Ort.', 'Un breve percorso tra le parti principali. Materie, compiti, flashcard e concentrazione in un unico posto.', 'Kratak obilazak glavnih dijelova. Predmeti, zadaci, kartice i fokus na jednom su mjestu.'],
+  'Meni vodi po aplikaciji': ['The menu leads through the app', 'Das Menü führt durch die App', 'Il menu ti guida nell’app', 'Izbornik vodi kroz aplikaciju'],
+  'V meniju preklopiš med učenjem, urnikom in klepetom. Na telefonu ga odpreš s to tipko.': ['The menu switches between study, timetable and chat. On a phone, this button opens it.', 'Im Menü wechselst du zwischen Lernen, Stundenplan und Chat. Am Telefon öffnest du es mit dieser Taste.', 'Dal menu passi tra studio, orario e chat. Sul telefono lo apri con questo pulsante.', 'U izborniku prebacuješ između učenja, rasporeda i razgovora. Na telefonu ga otvaraš ovom tipkom.'],
+  'Začni z eno nalogo': ['Start with one task', 'Mit einer Aufgabe beginnen', 'Inizia con un compito', 'Počni s jednim zadatkom'],
+  'Tu dodaš nalogo ali predmet. Naloge so vedno povezane s predmetom, zato začni s predmetom.': ['Add a task or a subject here. Tasks always belong to a subject, so start with the subject.', 'Hier fügst du eine Aufgabe oder ein Fach hinzu. Aufgaben gehören immer zu einem Fach, beginne also mit dem Fach.', 'Qui aggiungi un compito o una materia. I compiti appartengono sempre a una materia, quindi inizia dalla materia.', 'Ovdje dodaješ zadatak ili predmet. Zadaci uvijek pripadaju predmetu, pa počni s predmetom.'],
+  'Dvajset minut fokusa': ['Twenty minutes of focus', 'Zwanzig Minuten Fokus', 'Venti minuti di concentrazione', 'Dvadeset minuta fokusa'],
+  'Zaženi časovnik in delaj samo eno stvar. Seje seštejejo tvoj teden.': ['Start the timer and do one thing only. Sessions add up over your week.', 'Starte den Timer und mach nur eine Sache. Sitzungen summieren sich über deine Woche.', 'Avvia il timer e fai una cosa sola. Le sessioni si sommano nella settimana.', 'Pokreni mjerač i radi samo jednu stvar. Sesije se zbrajaju tijekom tjedna.'],
+  'Vodič ostane pri roki': ['The guide stays at hand', 'Der Leitfaden bleibt bereit', 'La guida resta a portata di mano', 'Vodič ostaje pri ruci'],
+  'Ta sprehod lahko kadarkoli ponoviš v Nastavitvah, pod »Vodič«.': ['You can repeat this walkthrough any time in Settings, under “Guide”.', 'Diesen Rundgang kannst du jederzeit in den Einstellungen unter „Leitfaden“ wiederholen.', 'Puoi ripetere questo percorso quando vuoi nelle Impostazioni, sotto «Guida».', 'Ovaj obilazak možeš ponoviti kad god želiš u Postavkama, pod »Vodič«.'],
+  'Vodič': ['Guide', 'Leitfaden', 'Guida', 'Vodič'],
+  'Kratek sprehod po glavnih delih Scribe. Ob prvem obisku se odpre sam; tu ga lahko ponoviš.': ['A short walk through the main parts of Scribe. It opens by itself on your first visit; here you can repeat it.', 'Ein kurzer Rundgang durch die wichtigsten Teile von Scribe. Beim ersten Besuch öffnet er sich von selbst; hier kannst du ihn wiederholen.', 'Un breve percorso tra le parti principali di Scribe. Al primo accesso si apre da solo; qui puoi ripeterlo.', 'Kratak obilazak glavnih dijelova Scribea. Pri prvom posjetu otvara se sam; ovdje ga možeš ponoviti.'],
+  'Zaženi vodič': ['Start the guide', 'Leitfaden starten', 'Avvia la guida', 'Pokreni vodič'],
+  'Preskoči': ['Skip', 'Überspringen', 'Salta', 'Preskoči'],
 };
 
 export default featureMessages;

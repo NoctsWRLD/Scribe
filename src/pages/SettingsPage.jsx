@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useTour } from '../contexts/TourContext';
 import { useSettings } from '../contexts/SettingsContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import { useExams, useFlashcards, useFocusSessions } from '../hooks/useStudy';
@@ -77,6 +78,7 @@ export default function SettingsPage() {
     deleteAccount,
   } = useAuth();
   const { theme, setTheme, highContrast, setHighContrast, reduceMotion, setReduceMotion, accent, setAccent, textSize, setTextSize, reminders, setReminders } = useSettings();
+  const { openTour } = useTour();
   const { notes } = useNotes();
   const { grades } = useGrades();
   const { subjects } = useSubjects();
@@ -418,6 +420,10 @@ export default function SettingsPage() {
           </button>
         </div>
         <Note note={codeNote} />
+      </SettingsSection>
+
+      <SettingsSection id="vodic" title={t('Vodič')} description={t('Kratek sprehod po glavnih delih Scribe. Ob prvem obisku se odpre sam; tu ga lahko ponoviš.')}>
+        <button type="button" onClick={openTour} className="btn self-start">{t('Zaženi vodič')}</button>
       </SettingsSection>
 
       <SettingsSection id="videz" title={t('Videz')} description={t('Tema, barva, velikost besedila, kontrast in gibanje. Velja takoj in se shrani v tem brskalniku.')}>

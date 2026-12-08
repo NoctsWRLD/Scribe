@@ -112,7 +112,7 @@ export default function DashboardPage() {
         />
 
         {!subjectsLoading && (
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div data-tour="dash-primary" className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
             {subjects.length === 0 ? (
               <Link to="/subjects?create=1" className="btn btn-primary">{t('Ustvari predmet')}</Link>
             ) : (
@@ -138,13 +138,13 @@ export default function DashboardPage() {
       )}
 
       <section
-        className="rise grid grid-cols-2 divide-x divide-y divide-rp-line border-y border-rp-line py-5 sm:grid-cols-4 sm:divide-y-0"
+        className="rise grid grid-cols-2 border-y border-rp-line sm:grid-cols-4 sm:py-5"
         aria-label={t('Pregled napredka')}
       >
-        <StatTile className="px-4 first:pl-0 sm:first:pl-0" value={pending.length} label={t('odprtih nalog')} />
-        <StatTile className="px-4" value={dueToday} label={t('zapade danes')} tone="text-rp-accent" />
-        <StatTile className="px-4 sm:pl-4" value={overdue} label={t('zamujenih')} tone={overdue > 0 ? 'text-rp-danger' : 'text-rp-text'} />
-        <StatTile className="px-4" value={`${completion}%`} label={t('narejeno')} tone="text-rp-success" />
+        <StatTile className="border-b border-r border-rp-line py-4 pr-4 sm:border-b-0 sm:py-0" value={pending.length} label={t('odprtih nalog')} />
+        <StatTile className="border-b border-rp-line py-4 pl-4 sm:border-b-0 sm:border-r sm:px-4 sm:py-0" value={dueToday} label={t('zapade danes')} tone="text-rp-accent" />
+        <StatTile className="border-r border-rp-line py-4 pr-4 sm:px-4 sm:py-0" value={overdue} label={t('zamujenih')} tone={overdue > 0 ? 'text-rp-danger' : 'text-rp-text'} />
+        <StatTile className="py-4 pl-4 sm:py-0" value={`${completion}%`} label={t('narejeno')} tone="text-rp-success" />
       </section>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(17rem,.85fr)]">
@@ -176,7 +176,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <aside className="grid gap-4">
+        <aside className="grid min-w-0 gap-4">
           <ExamCountdown subjects={subjects} />
           <FocusTimer />
           <WeekFocus />
