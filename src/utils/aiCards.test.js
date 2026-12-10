@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_AI_CARDS, parseCards, parseQuiz } from './aiCards';
+import { cardsPrompt, MAX_AI_CARDS, parseCards, parseQuiz, validateGeneratedCards } from './aiCards';
 
 describe('parseCards', () => {
   it('reads a JSON array wrapped in prose and code fences', () => {
@@ -36,5 +36,33 @@ describe('parseQuiz', () => {
 describe('jsonArray', () => {
   it('repairs LaTeX backslashes', () => {
     expect(parseQuiz('[{"q":"\\sqrt{4} = ?","options":["2","4"],"answer":0}]')[0].question).toBe('\\sqrt{4} = ?');
+  });
+
+  describe('validateGeneratedCards', () => {
+    it('requires an exact source passage and removes repeated questions', () => {
+      const source = 'Mitochondria produce energy for the cell.';
+      const result = validateGeneratedCards([
+        { front: 'What do mitochondria do?', back: 'Produce energy.', source: 'Mitochondria produce energy for the cell.' },
+        { front: 'What do mitochondria do?', back: 'They produce energy.', source: 'Mitochondria produce energy for the cell.' },
+        { front: 'What is produced by mitochondria?', back: 'Produce energy.', source: 'Mitochondria produce energy for the cell.' },
+        { front: 'What is a nucleus?', back: 'Stores DNA.', source: 'Stores DNA.' },
+      ], source);
+
+      expect(result.cards).toHaveLength(1);
+      expect(result.duplicates).toBe(2);
+      expect(result.unsupported).toBe(1);
+    });
+
+    describe('cardsPrompt', () => {
+      it('can request one card per source section', () => {
+        expect(cardsPrompt('English', { count: 1 })).toContain('Make exactly 1 cards.');
+      });
+    });
+
+    it('allows citations whose whitespace differs from the note', () => {
+      expect(validateGeneratedCards([
+        { front: 'Q', back: 'A', source: 'Mitochondria produce\nenergy for the cell.' },
+      ], 'Mitochondria produce energy for the cell.').cards).toHaveLength(1);
+    });
   });
 });

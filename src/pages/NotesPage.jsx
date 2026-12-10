@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
 import { useSubjects } from '../hooks/useFirestore';
 import { useNotes } from '../hooks/useStudy';
@@ -43,6 +43,7 @@ export default function NotesPage() {
   const { notes, loading, error, addNote, updateNote, deleteNote } = useNotes();
   const model = useLocalModel();
   const fileRef = useRef(null);
+  const generationController = useRef(null);
 
   const [draft, setDraft] = useState(null);
   const [reading, setReading] = useState(false);
@@ -50,7 +51,11 @@ export default function NotesPage() {
   const [message, setMessage] = useState(null);
   const [openNote, setOpenNote] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteFailure, setNoteFailure] = useState(null);
   const [quizNote, setQuizNote] = useState(null);
+
+  useEffect(() => () => generationController.current?.abort(), []);
 
   async function handleFile(event) {
     const file = event.target.files?.[0];
@@ -62,6 +67,14 @@ export default function NotesPage() {
       // A photo (board, textbook page) has no text to extract: the AI reads the picture itself.
       const image = file.type.startsWith('image/') ? await readImage(file) : null;
       const text = image ? '' : await extractText(file);
+      if (!image && !text.trim()) {
+        setMessage({ tone: 'danger', text: t('V datoteki ni bilo mogoče najti besedila.') });
+        return;
+      }
+      if (text.length > MAX_NOTE_LENGTH) {
+        setMessage({ tone: 'danger', text: t('Datoteka presega omejitev {count} znakov. Razdeli jo na manjše dele.', { count: MAX_NOTE_LENGTH.toLocaleString(localeTag) }) });
+        return;
+      }
       setDraft({
         title: file.name.replace(/\.[^.]+$/, '').slice(0, 120),
         source: file.name.slice(0, 200),
@@ -79,30 +92,54 @@ export default function NotesPage() {
   }
 
   async function makeNotes() {
-    // shortcut: text beyond maxParts × partSize is dropped (~120k chars in the cloud, ~40k on the device); split books by chapter.
-    const parts = chunkText(draft.text, model.partSize).slice(0, model.maxParts);
     const system = `You turn school material into concise study notes for a student. Write only in ${localeMeta.label}. Use short headings and "- " bullet points. Keep key terms, definitions, names, dates and formulas. No introduction and no closing remarks. Write formulas in plain text (CO2, x^2, a/b), never LaTeX or $ signs.`;
     setMessage(null);
     if (draft.image) {
       const choice = visionChoice(model.modelId);
+      const controller = new AbortController();
+      generationController.current = controller;
       setWorking(t('Berem fotografijo …'));
       try {
         const answer = await ask(choice, [
           { role: 'system', content: system },
           { role: 'user', content: `A photo of school material ("${draft.title}"). Read all the text in it, including formulas and diagrams, and turn it into study notes.`, image: draft.image },
-        ], { onText: (text) => setDraft((previous) => ({ ...previous, content: text })) });
-        setDraft((previous) => ({ ...previous, content: answer.slice(0, MAX_NOTE_LENGTH) }));
+        ], {
+          signal: controller.signal,
+          onText: (text) => setDraft((previous) => ({ ...previous, content: text })),
+        });
+        setDraft((previous) => ({ ...previous, content: answer }));
+        if (answer.length > MAX_NOTE_LENGTH) {
+          setMessage({ tone: 'danger', text: t('Ustvarjeni zapiski presegajo omejitev {count} znakov. Skrajšaj jih pred shranjevanjem.', { count: MAX_NOTE_LENGTH.toLocaleString(localeTag) }) });
+        }
       } catch (modelError) {
-        console.error('Zapiski iz fotografije niso nastali:', modelError);
-        const [key, params] = aiError(choice, modelError);
-        setMessage({ tone: 'danger', text: t(key, params) });
+        if (!controller.signal.aborted) {
+          console.error('Zapiski iz fotografije niso nastali:', modelError);
+          const [key, params] = aiError(choice, modelError);
+          setMessage({ tone: 'danger', text: t(key, params) });
+        }
       } finally {
-        setWorking('');
+        if (generationController.current === controller) {
+          generationController.current = null;
+          setWorking('');
+        }
       }
       return;
     }
+    if (!draft.text.trim()) {
+      setMessage({ tone: 'danger', text: t('V datoteki ni bilo mogoče najti besedila.') });
+      return;
+    }
+    const parts = chunkText(draft.text, model.partSize);
+    if (parts.length > model.maxParts) {
+      setMessage({ tone: 'danger', text: t('Besedilo presega omejitev izbranega modela. Izberi Gemini ali skrajšaj vir.') });
+      return;
+    }
+    const controller = new AbortController();
+    generationController.current = controller;
     try {
+      setWorking(t('Nalagam model …'));
       await model.ensure();
+      if (controller.signal.aborted) return;
       let notesSoFar = '';
       for (let index = 0; index < parts.length; index += 1) {
         setWorking(t('Delam zapiske: del {part} od {total} …', { part: index + 1, total: parts.length }));
@@ -110,42 +147,74 @@ export default function NotesPage() {
         const answer = await ask(model.modelId, [
           { role: 'system', content: system },
           { role: 'user', content: `Part ${index + 1} of ${parts.length} of "${draft.title}":\n\n${parts[index]}` },
-        ], { onText: (text) => setDraft((previous) => ({ ...previous, content: prefix + text })) });
+        ], {
+          signal: controller.signal,
+          onText: (text) => setDraft((previous) => ({ ...previous, content: prefix + text })),
+        });
         notesSoFar = prefix + answer;
       }
-      setDraft((previous) => ({ ...previous, content: notesSoFar.slice(0, MAX_NOTE_LENGTH) }));
+      setDraft((previous) => ({ ...previous, content: notesSoFar }));
+      if (notesSoFar.length > MAX_NOTE_LENGTH) {
+        setMessage({ tone: 'danger', text: t('Ustvarjeni zapiski presegajo omejitev {count} znakov. Skrajšaj jih pred shranjevanjem.', { count: MAX_NOTE_LENGTH.toLocaleString(localeTag) }) });
+      }
     } catch (modelError) {
-      console.error('Zapiski niso nastali:', modelError);
-      const [key, params] = aiError(model.modelId, modelError);
-      setMessage({ tone: 'danger', text: t(key, params) });
+      if (!controller.signal.aborted) {
+        console.error('Zapiski niso nastali:', modelError);
+        const [key, params] = aiError(model.modelId, modelError);
+        setMessage({ tone: 'danger', text: t(key, params) });
+      }
     } finally {
-      setWorking('');
+      if (generationController.current === controller) {
+        generationController.current = null;
+        setWorking('');
+      }
     }
   }
 
   async function saveDraft(useRawText) {
-    const content = (useRawText ? draft.text : draft.content).trim().slice(0, MAX_NOTE_LENGTH);
+    const content = (useRawText ? draft.text : draft.content).trim();
     const title = draft.title.trim() || t('Zapisek');
     if (!content) return;
+    if (content.length > MAX_NOTE_LENGTH) {
+      setMessage({ tone: 'danger', text: t('Zapisek je predolg. Skrajšaj ga na največ {count} znakov.', { count: MAX_NOTE_LENGTH.toLocaleString(localeTag) }) });
+      return;
+    }
     const id = await addNote({ title, subjectId: draft.subjectId, content, source: draft.source });
     if (id) {
       setDraft(null);
       setMessage({ tone: 'good', text: t('Zapisek je shranjen.') });
+    } else {
+      setMessage({ tone: 'danger', text: t('Zapiska ni bilo mogoče shraniti. Preveri povezavo in poskusi znova.') });
     }
   }
 
   async function saveOpenNote(event) {
     event.preventDefault();
     const title = openNote.title.trim();
-    const content = openNote.content.trim().slice(0, MAX_NOTE_LENGTH);
+    const content = openNote.content.trim();
     if (!title || !content) return;
-    await updateNote(openNote.id, { title, subjectId: openNote.subjectId || '', content });
-    setOpenNote({ ...openNote, title, content });
-    setEditing(false);
+    if (content.length > MAX_NOTE_LENGTH) {
+      setNoteFailure(t('Zapisek je predolg. Skrajšaj ga na največ {count} znakov.', { count: MAX_NOTE_LENGTH.toLocaleString(localeTag) }));
+      return;
+    }
+    setSavingNote(true);
+    setNoteFailure(null);
+    try {
+      const saved = await updateNote(openNote.id, { title, subjectId: openNote.subjectId || '', content });
+      if (saved) {
+        setOpenNote({ ...openNote, title, content });
+        setEditing(false);
+      } else {
+        setNoteFailure(t('Zapiska ni bilo mogoče shraniti. Preveri povezavo in poskusi znova.'));
+      }
+    } finally {
+      setSavingNote(false);
+    }
   }
 
   function showNote(note) {
     setEditing(false);
+    setNoteFailure(null);
     setOpenNote(note ? { ...note } : null);
   }
 
@@ -187,15 +256,19 @@ export default function NotesPage() {
             <SubjectSelect id="draft-subject" value={draft.subjectId} onChange={(subjectId) => setDraft({ ...draft, subjectId })} subjects={subjects} />
             {!draft.image && (
               <div className="sm:col-span-2">
-                <ModelPicker model={model} id="notes-model" />
+                <ModelPicker model={model} id="notes-model" disabled={busy} />
               </div>
             )}
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" onClick={makeNotes} disabled={busy || !model.ready} className="btn btn-primary">
-              {draft.content ? t('Naredi znova') : t('Naredi zapiske z AI')}
-            </button>
+            {working ? (
+              <button type="button" onClick={() => generationController.current?.abort()} className="btn btn-primary">{t('Prekini ustvarjanje')}</button>
+            ) : (
+              <button type="button" onClick={makeNotes} disabled={busy || !model.ready || (!draft.image && !draft.text.trim())} className="btn btn-primary">
+                {draft.content ? t('Naredi znova') : t('Naredi zapiske z AI')}
+              </button>
+            )}
             {draft.content && (
               <button type="button" onClick={() => saveDraft(false)} disabled={busy} className="btn">{t('Shrani zapisek')}</button>
             )}
@@ -267,8 +340,8 @@ export default function NotesPage() {
         size="lg"
         footer={editing ? (
           <>
-            <button type="button" onClick={() => showNote(notes.find((note) => note.id === openNote.id))} className="btn">{t('Prekliči')}</button>
-            <button type="submit" form="note-form" className="btn btn-primary">{t('Shrani spremembe')}</button>
+            <button type="button" onClick={() => showNote(notes.find((note) => note.id === openNote.id))} disabled={savingNote} className="btn">{t('Prekliči')}</button>
+            <button type="submit" form="note-form" disabled={savingNote} className="btn btn-primary">{savingNote ? t('Shranjujem …') : t('Shrani spremembe')}</button>
           </>
         ) : (
           <>
@@ -286,6 +359,7 @@ export default function NotesPage() {
         )}
         {openNote && editing && (
           <form id="note-form" onSubmit={saveOpenNote} className="grid gap-4">
+            {noteFailure && <p className="note text-body" data-tone="danger" role="alert">{noteFailure}</p>}
             <div>
               <label className="field-label" htmlFor="note-title">{t('Naslov')}</label>
               <input id="note-title" required maxLength={120} value={openNote.title} onChange={(event) => setOpenNote({ ...openNote, title: event.target.value })} className="field" />
@@ -293,7 +367,7 @@ export default function NotesPage() {
             <SubjectSelect id="note-subject" value={openNote.subjectId || ''} onChange={(subjectId) => setOpenNote({ ...openNote, subjectId })} subjects={subjects} />
             <div>
               <label className="field-label" htmlFor="note-content">{t('Zapiski')}</label>
-              <textarea id="note-content" required value={openNote.content} onChange={(event) => setOpenNote({ ...openNote, content: event.target.value })} rows={18} className="field resize-y leading-relaxed" />
+              <textarea id="note-content" required maxLength={MAX_NOTE_LENGTH} value={openNote.content} onChange={(event) => { setOpenNote({ ...openNote, content: event.target.value }); setNoteFailure(null); }} rows={18} className="field resize-y leading-relaxed" />
             </div>
           </form>
         )}

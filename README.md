@@ -1,6 +1,6 @@
 # Scribe
 
-Scribe je sodobna spletna aplikacija, zasnovana za pomoč učencem in študentom pri organizaciji časa, predmetov, nalog ter komunikaciji z vrstniki. Razvita je z uporabo tehnologij **React**, **Vite**, **Tailwind CSS** (s svetlo vijolično-modro temo) ter **Firebase** za hrambo podatkov in varno avtentikacijo.
+Scribe je spletni učni planer za zapiske, kartice, preverjanja in vsakodnevno učenje. Zgrajen je z **React**, **Vite** in **Firebase**; njegov topel, knjižniški videz uporablja vermilijonski poudarek, lokalno pisavo Satoshi ter sezname, ločene s tankimi črtami.
 
 ---
 
@@ -8,6 +8,8 @@ Scribe je sodobna spletna aplikacija, zasnovana za pomoč učencem in študentom
 
 *   **Avtentikacija**: Prijava z e-pošto ali Googlom (Firebase Authentication), pravila za geslo, potrditev starosti in pravilnika (pod 15 let s soglasjem starša).
 *   **Zapiski iz datotek**: Naloži PDF ali Word (.docx); AI iz besedila naredi učne zapiske. Datoteka ostane v brskalniku.
+*   **Kartice iz zapiskov**: AI pripravi kartice z navedki iz izbranega zapiska; pred shranjevanjem jih lahko pregledaš in urediš.
+*   **Priprava na preverjanje**: Pregled šibkih in zapadlih kartic, odprtih nalog ter nedavnih ocen za predmet.
 *   **Asistent**: Brezplačen klepetalnik. Privzeto odgovarja Gemini prek Firebase AI Logic; lahko vpišeš svoj API ključ ali izbereš majhen model na napravi (Gemma 3 1B, Qwen 3 0.6B/1.7B) prek WebLLM in WebGPU.
 *   **Nadzorna plošča (Dashboard)**: Hiter in celovit pregled trenutnih aktivnosti, prihajajočih obveznosti ter statistike učenja.
 *   **Upravljanje predmetov (Subjects)**: Dodajanje in urejanje učnih predmetov za lažjo organizacijo gradiv in posameznih nalog.
@@ -29,7 +31,7 @@ Projekt je zgrajen z najnovejšimi orodji za zagotavljanje hitrosti, varnosti in
 
 *   **[React 19](https://react.dev/)** - Temeljna knjižnica za postopajočo gradnjo uporabniških vmesnikov (UI).
 *   **[Vite](https://vitejs.dev/)** - Izjemno hitro orodje za razvoj in gradnjo spletnih aplikacij.
-*   **[Tailwind CSS v4](https://tailwindcss.com/)** - Utility-first CSS ogrodje za hitro implementacijo stilov, obogateno z nežno svetlo vijolično-modro temo.
+*   **[Tailwind CSS v4](https://tailwindcss.com/)** - Utility-first CSS ogrodje, povezano z obstoječim sistemom barvnih in tipografskih žetonov.
 *   **[Firebase](https://firebase.google.com/)** - Backend as a Service (BaaS) za upravljanje s podatkovno bazo (Firestore) v realnem času ter avtentikacijo.
 *   **React Router Dom** - Upravljanje navigacije in zaščitenih poti (Protected Routes) znotraj in po aplikaciji.
 
@@ -113,5 +115,5 @@ Opravljen je bil statični pregled prijave, odjemalske kode, pravil Firestore, k
 * Kanali `general`, `subject_*` in `school_*` so po trenutnih pravilih skupni vsem prijavljenim uporabnikom. V njih ne shranjuj zasebnih šolskih ali osebnih podatkov. Če mora biti `school_*` omejen na uporabnike iste šole, je treba preverjanje dodati v Firestore pravila.
 * Sporočila in prošnje za prijateljstvo nimajo strežniške omejitve pogostosti; prijavljen uporabnik jih lahko pošilja večkrat. Za produkcijsko uporabo je treba razmisliti o Firebase App Check in strežniški omejitvi zlorab.
 * Pravila za priponke sprejmejo poljubne povezave HTTPS. Z njimi ravnaj kot z zunanjimi, nezaupanja vrednimi povezavami.
-* `vercel.json` trenutno ne nastavlja varnostnih HTTP-glav, kot sta Content Security Policy in zaščita pred vdelavo strani.
+*   `vercel.json` nastavlja osnovne varnostne HTTP-glave, vključno z zaščito pred vdelavo strani; Content Security Policy še ni nastavljen.
 * `npm run lint` in `npm run build` sta uspela. `npm audit --offline` ni vrnil znanih ranljivosti v lokalno dostopnih podatkih; najnovejše zbirke zaradi nedosegljivega omrežja ni bilo mogoče preveriti. Firebase Emulator ni bil na voljo, zato pravila niso bila dinamično preizkušena z ločenimi računi.

@@ -165,8 +165,8 @@ export function useNotes() {
     } catch (err) { reportWriteError('Adding note', err); return null; }
   }
   async function updateNote(id, data) {
-    try { await updateDoc(doc(db, 'notes', id), data); }
-    catch (err) { reportWriteError('Updating note', err); }
+    try { await updateDoc(doc(db, 'notes', id), data); return true; }
+    catch (err) { reportWriteError('Updating note', err); return false; }
   }
   async function deleteNote(id) {
     try { await deleteDoc(doc(db, 'notes', id)); }

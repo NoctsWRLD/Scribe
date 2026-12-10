@@ -12,5 +12,6 @@ describe('own API key', () => {
 
   it('gives the cloud whole chapters and the device small pieces', () => {
     expect(partLimits('gemini').partSize).toBeGreaterThan(partLimits('Qwen3-0.6B-q4f16_1-MLC').partSize);
+    expect(partLimits('Qwen3-0.6B-q4f16_1-MLC').maxParts * 2500).toBeGreaterThanOrEqual(60000);
   });
 });

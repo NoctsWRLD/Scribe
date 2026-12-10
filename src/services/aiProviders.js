@@ -44,7 +44,7 @@ export function saveKeyConfig(config) {
   else localStorage.removeItem(KEY_STORAGE);
 }
 
-async function completeGemini(messages, maxTokens) {
+async function completeGemini(messages, maxTokens, signal) {
   const [{ app, ensureAppCheck }, { getAI, getGenerativeModel, GoogleAIBackend, ThinkingLevel }] = await Promise.all([
     import('../firebase'),
     import('firebase/ai'),
@@ -65,16 +65,17 @@ async function completeGemini(messages, maxTokens) {
     ...(system ? { systemInstruction: system } : {}),
     generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } },
   });
-  const result = await model.generateContent({ contents });
+  const result = await model.generateContent({ contents }, { signal });
   return result.response.text();
 }
 
-async function completeWithKey(messages) {
+async function completeWithKey(messages, signal) {
   const config = readKeyConfig();
   if (!config) throw new Error('no-key');
   const response = await fetch(`${config.baseUrl.replace(/\/+$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
+    signal,
     // No max_tokens/temperature: newer models reject them, and every service has sane defaults.
     body: JSON.stringify({
       model: config.model,
@@ -95,22 +96,28 @@ export function visionChoice(choice) {
 }
 
 /** One answer from whichever source is chosen. A message may carry `image`, a data URL. `onText` gets the text so far. */
-export async function ask(choice, messages, { onText = () => {}, maxTokens } = {}) {
+export async function ask(choice, messages, { onText = () => {}, maxTokens, signal } = {}) {
   if (choice === 'gemini' || choice === 'custom') {
-    const text = (choice === 'gemini' ? await completeGemini(messages, maxTokens ?? 4096) : await completeWithKey(messages))
+    const text = (choice === 'gemini'
+      ? await completeGemini(messages, maxTokens ?? 4096, signal)
+      : await completeWithKey(messages, signal))
       .replace(/\*\*|`/g, '')
       .trim();
     onText(text);
     return text;
   }
-  return completeLocal(choice, messages.map(({ role, content }) => ({ role, content })), { onText, ...(maxTokens ? { maxTokens } : {}) });
+  return completeLocal(choice, messages.map(({ role, content }) => ({ role, content })), {
+    onText,
+    ...(maxTokens ? { maxTokens } : {}),
+    signal,
+  });
 }
 
 /** How much text one request may carry: the cloud reads whole chapters, the device small pieces. */
 export function partLimits(choice) {
   return choice === 'gemini' || choice === 'custom'
     ? { partSize: 30000, maxParts: 4, noteContext: 30000 }
-    : { partSize: 2500, maxParts: 16, noteContext: 2500 };
+    : { partSize: 2500, maxParts: 24, noteContext: 2500 };
 }
 
 /** What went wrong, as a translatable sentence plus its parameters. */

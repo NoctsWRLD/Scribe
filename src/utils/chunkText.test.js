@@ -6,7 +6,21 @@ describe('chunkText', () => {
     const text = ['a'.repeat(30), 'b'.repeat(30), 'c'.repeat(95)].join('\n\n');
     const chunks = chunkText(text, 50);
     expect(chunks.every((chunk) => chunk.length <= 50)).toBe(true);
-    expect(chunks.join('').replace(/\n/g, '')).toBe(text.replace(/\n/g, ''));
+    expect(chunks.join('')).toBe(text);
+  });
+
+  it('preserves repeated blank lines and hard-splits paragraphs when needed', () => {
+    const text = `first\n\n\nsecond\n\n${'x'.repeat(40)}`;
+    const chunks = chunkText(text, 12);
+    expect(chunks.join('')).toBe(text);
+    expect(chunks.every((chunk) => chunk.length <= 12)).toBe(true);
+  });
+
+  it('does not split a Unicode surrogate pair', () => {
+    const text = `${'a'.repeat(4)}😀tail`;
+    const chunks = chunkText(text, 5);
+    expect(chunks.join('')).toBe(text);
+    expect(chunks[0]).toBe('aaaa');
   });
 
   it('returns one chunk for short text and none for empty text', () => {

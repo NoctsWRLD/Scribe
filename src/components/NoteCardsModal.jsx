@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Modal from './Modal';
 import Select from './Select';
 import ModelPicker, { useLocalModel } from './ModelPicker';
 import { TrashIcon } from './icons';
 import { aiError, ask } from '../services/aiProviders';
-import { cardsPrompt, parseCards } from '../utils/aiCards';
+import { cardsPrompt, parseCards, validateGeneratedCards } from '../utils/aiCards';
+import { chunkText } from '../services/localModel';
 import { useI18n } from '../i18n';
 
 /**
@@ -25,8 +26,13 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
   const [difficulty, setDifficulty] = useState('balanced');
   const [types, setTypes] = useState(['definition', 'comprehension']);
   const [working, setWorking] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState(null);
+  const [generationSummary, setGenerationSummary] = useState(null);
+  const controller = useRef(null);
   const note = notes.find((item) => item.id === noteId);
+
+  useEffect(() => () => controller.current?.abort(), []);
 
   function pickNote(id) {
     setNoteId(id);
@@ -37,31 +43,87 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
 
   async function generate() {
     if (!note) return;
+    const abortController = new AbortController();
+    controller.current = abortController;
     setWorking(true);
     setFailure(null);
+    setGenerationSummary(null);
     setCards(null);
     try {
       await model.ensure();
-      const reply = await ask(model.modelId, [
-        { role: 'system', content: cardsPrompt(localeMeta.label, { count, difficulty, types }) },
-        { role: 'user', content: `"${note.title}":\n\n${note.content.slice(0, model.noteContext)}` },
-      ]);
-      const parsed = parseCards(reply);
-      if (parsed.length) setCards(parsed);
-      else setFailure(['AI ni vrnil uporabnih kartic. Poskusi znova ali jih dodaj ročno.', {}]);
+      if (abortController.signal.aborted) return;
+      const sections = chunkText(note.content, model.noteContext).filter((part) => part.trim());
+      if (!sections.length) {
+        setFailure(['AI ni vrnil uporabnih kartic. Poskusi znova ali jih dodaj ročno.', {}]);
+        return;
+      }
+      const usedSections = Math.min(sections.length, count);
+      const selectedSections = Array.from({ length: usedSections }, (_, index) => {
+        const sourceIndex = usedSections === 1
+          ? 0
+          : Math.round(index * (sections.length - 1) / (usedSections - 1));
+        return sections[sourceIndex];
+      });
+      const baseCount = Math.floor(count / usedSections);
+      const extraCount = count % usedSections;
+      const proposed = [];
+
+      for (let index = 0; index < selectedSections.length; index += 1) {
+        if (abortController.signal.aborted) return;
+        setWorking(t('Delam kartice: del {part} od {total} …', { part: index + 1, total: selectedSections.length }));
+        const reply = await ask(model.modelId, [
+          { role: 'system', content: cardsPrompt(localeMeta.label, {
+            count: baseCount + (index < extraCount ? 1 : 0),
+            difficulty,
+            types,
+          }) },
+          { role: 'user', content: `"${note.title}":\n\n${selectedSections[index]}` },
+        ], { signal: abortController.signal });
+        if (abortController.signal.aborted) return;
+        proposed.push(...parseCards(reply));
+      }
+
+      const validated = validateGeneratedCards(proposed, note.content);
+      if (validated.cards.length) {
+        setCards(validated.cards);
+        setGenerationSummary({
+          unsupported: validated.unsupported,
+          duplicates: validated.duplicates,
+          used: selectedSections.length,
+          total: sections.length,
+        });
+      } else {
+        setFailure(['AI ni vrnil kartic z navedki, ki jih je mogoče preveriti. Poskusi znova ali jih dodaj ročno.', {}]);
+      }
     } catch (error) {
-      console.error('Kartice niso nastale:', error);
-      setFailure(aiError(model.modelId, error));
+      if (!abortController.signal.aborted) {
+        console.error('Kartice niso nastale:', error);
+        setFailure(aiError(model.modelId, error));
+      }
     } finally {
-      setWorking(false);
+      if (controller.current === abortController) {
+        controller.current = null;
+        setWorking(false);
+      }
     }
+  }
+
+  function cancelGeneration() {
+    controller.current?.abort();
   }
 
   async function save() {
     const saveable = cards.filter((card) => card.front.trim() && card.back.trim());
     if (!saveable.length) return;
-    const ok = await addCards(saveable.map((card) => ({ ...card, subjectId, noteId })));
-    if (ok) onClose();
+    setSaving(true);
+    setFailure(null);
+    try {
+      const ok = await addCards(saveable.map((card) => ({ ...card, subjectId, noteId })));
+      if (ok) onClose();
+      else setFailure(['Kartic ni bilo mogoče shraniti. Preveri povezavo in poskusi znova.', {}]);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function updateCard(index, field, value) {
@@ -74,11 +136,6 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
       : [...previous, kind]);
   }
 
-  const duplicateCount = cards ? cards.filter((card, index, list) =>
-    list.slice(0, index).some((previous) =>
-      previous.front.trim().toLocaleLowerCase() === card.front.trim().toLocaleLowerCase(),
-    ),
-  ).length : 0;
   const saveableCount = cards?.filter((card) => card.front.trim() && card.back.trim()).length || 0;
 
   return (
@@ -94,13 +151,18 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
         ) : (
           <>
             <button type="button" onClick={onManual} className="btn btn-link mr-auto">{t('Dodaj ročno')}</button>
-            {cards ? (
-              <button type="button" onClick={save} disabled={!saveableCount || !subjectId} className="btn btn-primary">
-                {t('Dodaj {cards}', { cards: tn(saveableCount, cardForms) })}
+            {working ? (
+              <>
+                <button type="button" onClick={cancelGeneration} className="btn">{t('Prekini ustvarjanje')}</button>
+                <button type="button" disabled className="btn btn-primary">{working}</button>
+              </>
+            ) : cards ? (
+              <button type="button" onClick={save} disabled={!saveableCount || !subjectId || saving} className="btn btn-primary">
+                {saving ? t('Shranjujem …') : t('Dodaj {cards}', { cards: tn(saveableCount, cardForms) })}
               </button>
             ) : (
-              <button type="button" onClick={generate} disabled={working || !note || !subjectId} className="btn btn-primary">
-                {working ? t('Pripravljam kartice …') : t('Naredi kartice z AI')}
+              <button type="button" onClick={generate} disabled={!note || !subjectId} className="btn btn-primary">
+                {failure ? t('Poskusi znova') : t('Naredi kartice z AI')}
               </button>
             )}
           </>
@@ -113,13 +175,13 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label" htmlFor="note-cards-note">{t('Zapisek')}</label>
-            <Select id="note-cards-note" value={noteId} onChange={(event) => pickNote(event.target.value)} className="field">
+            <Select id="note-cards-note" value={noteId} onChange={(event) => pickNote(event.target.value)} disabled={working} className="field">
               {notes.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
             </Select>
           </div>
           <div>
             <label className="field-label" htmlFor="note-cards-subject">{t('Predmet kartic')}</label>
-            <Select id="note-cards-subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="field" required>
+            <Select id="note-cards-subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)} disabled={working || saving} className="field" required>
               {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
             </Select>
           </div>
@@ -128,13 +190,13 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
           <div className="grid gap-4 border-t border-rp-line pt-4 sm:grid-cols-[8rem_1fr]">
             <div>
               <label className="field-label" htmlFor="note-cards-count">{t('Število')}</label>
-              <Select id="note-cards-count" value={count} onChange={(event) => setCount(Number(event.target.value))} className="field">
+              <Select id="note-cards-count" value={count} onChange={(event) => setCount(Number(event.target.value))} disabled={working} className="field">
                 {[5, 8, 10, 15].map((value) => <option key={value} value={value}>{value}</option>)}
               </Select>
             </div>
             <div>
               <label className="field-label" htmlFor="note-cards-difficulty">{t('Težavnost')}</label>
-              <Select id="note-cards-difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className="field">
+              <Select id="note-cards-difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)} disabled={working} className="field">
                 <option value="easy">{t('Enostavno')}</option>
                 <option value="balanced">{t('Uravnoteženo')}</option>
                 <option value="exam">{t('Kot za preverjanje')}</option>
@@ -150,7 +212,7 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
                   ['cloze', t('Manjkajoče besede')],
                   ['truefalse', t('Resnično / napačno')],
                 ].map(([kind, label]) => (
-                  <button key={kind} type="button" aria-pressed={types.includes(kind)} disabled={types.includes(kind) && types.length === 1} onClick={() => toggleType(kind)} className={`btn btn-sm ${types.includes(kind) ? 'btn-primary' : ''}`}>
+                  <button key={kind} type="button" aria-pressed={types.includes(kind)} disabled={working || (types.includes(kind) && types.length === 1)} onClick={() => toggleType(kind)} className={`btn btn-sm ${types.includes(kind) ? 'btn-primary' : ''}`}>
                     {label}
                   </button>
                 ))}
@@ -158,15 +220,26 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
             </fieldset>
           </div>
         )}
-        <ModelPicker model={model} id="note-cards-model" />
+        <ModelPicker model={model} id="note-cards-model" disabled={working || saving} />
 
         {failure && <p className="note text-body" data-tone="danger" role="alert">{t(failure[0], failure[1])}</p>}
 
         {cards && (
           <div>
-            {duplicateCount > 0 && (
+            {generationSummary?.unsupported > 0 || generationSummary?.duplicates > 0 ? (
               <p className="note mb-3 text-small" data-tone="warn" role="status">
-                {t('{count} podobnih kartic pregledaš posebej.', { count: duplicateCount })}
+                {t('Izločenih kartic brez preverljivega vira: {unsupported}; podvojenih ali prekrivajočih se kartic: {duplicates}.', {
+                  unsupported: generationSummary.unsupported,
+                  duplicates: generationSummary.duplicates,
+                })}
+              </p>
+            ) : null}
+            {generationSummary?.used < generationSummary?.total && (
+              <p className="note mb-3 text-small" data-tone="warn" role="status">
+                {t('AI je pregledal {used} od {total} delov zapiska, enakomerno razporejenih po njem.', {
+                  used: generationSummary.used,
+                  total: generationSummary.total,
+                })}
               </p>
             )}
             <ul className="ledger" aria-label={t('Predlagane kartice')}>

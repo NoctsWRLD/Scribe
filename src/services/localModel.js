@@ -122,50 +122,60 @@ export async function complete(modelId, messages, options = {}) {
   try {
     return await stream(modelId, messages, options);
   } catch (error) {
-    resetEngine();
+    if (!options.signal?.aborted) resetEngine();
     throw error;
   }
 }
 
-async function stream(modelId, messages, { onText = () => {}, maxTokens = 500 } = {}) {
+async function stream(modelId, messages, { onText = () => {}, maxTokens = 500, signal } = {}) {
   const engine = await loadModel(modelId);
-  const stream = await engine.chat.completions.create({
-    messages,
-    stream: true,
-    max_tokens: maxTokens,
-    temperature: 0.4,
-    // Small models fall into loops; this keeps them from repeating a phrase.
-    repetition_penalty: 1.15,
-    frequency_penalty: 0.4,
-    ...(modelId.startsWith('Qwen3') ? { extra_body: { enable_thinking: false } } : {}),
-  });
-  let text = '';
-  for await (const chunk of stream) {
-    text += chunk.choices[0]?.delta?.content || '';
-    onText(clean(text));
+  const abort = () => {
+    void engine.interruptGenerate().catch((error) => console.error('Prekinitev modela ni uspela:', error));
+  };
+  signal?.addEventListener('abort', abort, { once: true });
+  try {
+    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+    const response = await engine.chat.completions.create({
+      messages,
+      stream: true,
+      max_tokens: maxTokens,
+      temperature: 0.4,
+      // Small models fall into loops; this keeps them from repeating a phrase.
+      repetition_penalty: 1.15,
+      frequency_penalty: 0.4,
+      ...(modelId.startsWith('Qwen3') ? { extra_body: { enable_thinking: false } } : {}),
+    });
+    let text = '';
+    for await (const chunk of response) {
+      if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+      text += chunk.choices[0]?.delta?.content || '';
+      onText(clean(text));
+    }
+    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+    return clean(text).trim();
+  } finally {
+    signal?.removeEventListener('abort', abort);
   }
-  return clean(text).trim();
 }
 
 /** Split long text on paragraph boundaries so each piece (plus the answer) fits the 2k context. */
 export function chunkText(text, size = 2500) {
+  if (!text || size < 1) return [];
   const chunks = [];
-  let current = '';
-  for (const paragraph of text.split(/\n{2,}/)) {
-    if (current && current.length + paragraph.length > size) {
-      chunks.push(current);
-      current = '';
+  for (let start = 0; start < text.length;) {
+    const limit = Math.min(start + size, text.length);
+    const boundary = limit < text.length ? text.lastIndexOf('\n\n', limit - 2) : -1;
+    let end = boundary >= start ? boundary + 2 : limit;
+    if (end < text.length
+      && end > start
+      && text.charCodeAt(end - 1) >= 0xD800
+      && text.charCodeAt(end - 1) <= 0xDBFF
+      && text.charCodeAt(end) >= 0xDC00
+      && text.charCodeAt(end) <= 0xDFFF) {
+      end += end - start === 1 ? 1 : -1;
     }
-    // A single huge paragraph is cut hard.
-    for (let start = 0; start < paragraph.length; start += size) {
-      const piece = paragraph.slice(start, start + size);
-      if (current.length + piece.length > size) {
-        chunks.push(current);
-        current = '';
-      }
-      current += (current ? '\n\n' : '') + piece;
-    }
+    chunks.push(text.slice(start, end));
+    start = end;
   }
-  if (current.trim()) chunks.push(current);
   return chunks;
 }

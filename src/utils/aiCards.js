@@ -2,10 +2,47 @@
 export const MAX_AI_CARDS = 15;
 
 export function cardsPrompt(language, options = {}) {
-  const count = Math.max(5, Math.min(MAX_AI_CARDS, Number(options.count) || 10));
+  const count = Math.max(1, Math.min(MAX_AI_CARDS, Number(options.count) || 10));
   const types = Array.isArray(options.types) && options.types.length ? options.types.join(', ') : 'definition';
   const difficulty = ['easy', 'balanced', 'exam'].includes(options.difficulty) ? options.difficulty : 'balanced';
-  return `You write flashcards for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","a":"short answer","kind":"definition","source":"exact note excerpt","difficulty":"medium"}]. Make exactly ${count} cards. Use these card kinds: ${types}. Difficulty: ${difficulty}. Cover important facts, terms, definitions and connections. One fact per card. Answers under 40 words. Add a short exact source excerpt from the notes. Avoid duplicate ideas. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
+  return `You write flashcards for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","a":"short answer","kind":"definition","source":"exact note excerpt","difficulty":"medium"}]. Make exactly ${count} cards. Use these card kinds: ${types}. Difficulty: ${difficulty}. Cover important facts, terms, definitions and connections. One fact per card. Answers under 40 words. Add a short exact source excerpt from the notes. Do not test the same fact more than once, even with different wording. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
+}
+
+function normalizeText(text) {
+  return text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+}
+
+function normalizeQuestion(text) {
+  return text.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+    .replace(/[^\p{Letter}\p{Number}]+/gu, ' ').trim();
+}
+
+/** Keep only cards with a verifiable source quote and one copy of each question. */
+export function validateGeneratedCards(cards, source) {
+  const normalizedSource = normalizeText(source);
+  const seenQuestions = new Set();
+  const seenConcepts = new Set();
+  let unsupported = 0;
+  let duplicates = 0;
+  const valid = [];
+
+  for (const card of cards) {
+    const citation = normalizeText(card.source || '');
+    if (citation.length < 12 || !normalizedSource.includes(citation)) {
+      unsupported += 1;
+      continue;
+    }
+    const question = normalizeQuestion(card.front);
+    const concept = `${normalizeText(card.source).toLowerCase()}\u0000${normalizeQuestion(card.back)}`;
+    if (seenQuestions.has(question) || seenConcepts.has(concept)) {
+      duplicates += 1;
+      continue;
+    }
+    seenQuestions.add(question);
+    seenConcepts.add(concept);
+    valid.push(card);
+  }
+  return { cards: valid, unsupported, duplicates };
 }
 
 /**

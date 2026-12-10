@@ -61,7 +61,7 @@ export function useLocalModel() {
   };
 }
 
-export default function ModelPicker({ model, id = 'model-picker' }) {
+export default function ModelPicker({ model, id = 'model-picker', disabled = false }) {
   const { t, localeTag } = useI18n();
   const local = model.localModels.find((item) => item.id === model.modelId);
   const gb = (mb) => (mb / 1000).toLocaleString(localeTag, { maximumFractionDigits: 1 });
@@ -75,7 +75,7 @@ export default function ModelPicker({ model, id = 'model-picker' }) {
         id={id}
         value={model.modelId}
         onChange={(event) => model.choose(event.target.value)}
-        disabled={model.status === 'loading'}
+        disabled={disabled || model.status === 'loading'}
         className="field"
       >
         <option value="gemini">{t('Gemini (v oblaku, brezplačno)')}</option>
