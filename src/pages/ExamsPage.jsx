@@ -15,6 +15,7 @@ import { countdown } from '../utils/countdown';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import { getSubjectColor } from '../utils/colors';
 import { useI18n } from '../i18n';
+import { examReadiness } from '../utils/studyStats';
 
 function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete }) {
   const { t, tn, localeTag } = useI18n();
@@ -29,8 +30,7 @@ function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete 
         : t('Čez {count}', { count: tn(info.days, dayForms) });
   const color = subject ? getSubjectColor(subject.colorIndex) : null;
   // Readiness: the share of this subject's cards the student already knows.
-  const subjectCards = cards.filter((card) => card.subjectId === exam.subjectId);
-  const ready = subjectCards.length ? Math.round((subjectCards.filter((card) => card.known).length / subjectCards.length) * 100) : null;
+  const ready = examReadiness(exam, cards, today);
   const hasNotes = notes.some((note) => note.subjectId === exam.subjectId);
 
   return (
@@ -200,6 +200,7 @@ export default function ExamsPage() {
         onClose={() => setQuizExam(null)}
         title={quizExam?.title}
         source={notes.filter((note) => note.subjectId === quizExam?.subjectId).map((note) => `${note.title}\n${note.content}`).join('\n\n')}
+        subjectId={quizExam?.subjectId}
       />
 
       <ExamModal

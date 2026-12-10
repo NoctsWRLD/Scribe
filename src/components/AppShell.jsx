@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSeo } from '../hooks/useSeo';
 import { getPageTitle } from '../utils/pageTitles';
@@ -9,15 +9,39 @@ import { useReminders } from '../hooks/useReminders';
 import { NotificationsProvider } from '../contexts/NotificationsContext';
 import VerifyEmailBanner from './VerifyEmailBanner';
 import { TourProvider } from '../contexts/TourContext';
+import SearchCommand from './SearchCommand';
 
 export default function AppShell({ children }) {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
   const { t } = useI18n();
   useReminders();
   const isChat = location.pathname === '/chat';
 
   useSeo({ title: t(getPageTitle(location.pathname)), path: location.pathname });
+
+  useEffect(() => {
+    function onKey(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    const setStatus = () => setOnline(navigator.onLine);
+    window.addEventListener('online', setStatus);
+    window.addEventListener('offline', setStatus);
+    return () => {
+      window.removeEventListener('online', setStatus);
+      window.removeEventListener('offline', setStatus);
+    };
+  }, []);
 
   return (
     <TourProvider>
@@ -33,10 +57,16 @@ export default function AppShell({ children }) {
             pathname={location.pathname}
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
+            onOpenSearch={() => setSearchOpen(true)}
           />
           <div className={`flex min-w-0 flex-1 flex-col lg:ml-60 ${isChat ? 'h-dvh' : 'min-h-dvh'}`}>
-            <TopBar onOpenMenu={() => setMenuOpen(true)} />
+            <TopBar onOpenMenu={() => setMenuOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
             <VerifyEmailBanner />
+            {!online && (
+              <p className="border-b border-rp-line bg-rp-warn-fill/10 px-4 py-2 text-small text-rp-warn" role="status">
+                {t('Si brez povezave. Nekateri podatki bodo posodobljeni, ko bo povezava nazaj.')}
+              </p>
+            )}
             <main
               id="main-content"
               className={isChat
@@ -45,6 +75,7 @@ export default function AppShell({ children }) {
             >
               {children}
             </main>
+            <SearchCommand isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
           </div>
         </div>
       </NotificationsProvider>

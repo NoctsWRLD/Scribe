@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import ErrorState from '../components/ErrorState';
-import { useExams, useFlashcards, usePlan } from '../hooks/useStudy';
+import { useExams, useFlashcards, useFocusSessions, usePlan } from '../hooks/useStudy';
 import StudyNext from '../components/StudyNext';
 import { dueCards as cardsDue } from '../utils/review';
 import TaskLedger from '../components/TaskLedger';
@@ -21,6 +21,7 @@ import { getSubjectColor } from '../utils/colors';
 import { buildWeekRail } from '../utils/rail';
 import { formatDate, getHourInSlovenia, getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
+import { studyStreak } from '../utils/studyStats';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export default function DashboardPage() {
   const { cards } = useFlashcards();
   const { exams } = useExams();
   const { plan } = usePlan();
+  const { sessions } = useFocusSessions();
   const [modalOpen, setModalOpen] = useState(false);
   const [editTask, setEditTask] = useState(null);
 
@@ -60,6 +62,7 @@ export default function DashboardPage() {
   const completion = tasks.length ? Math.round((completed.length / tasks.length) * 100) : 0;
   const dueCards = useMemo(() => cardsDue(cards, today).length, [cards, today]);
   const rail = useMemo(() => buildWeekRail(tasks, today), [tasks, today]);
+  const streak = useMemo(() => studyStreak(cards, sessions, today), [cards, sessions, today]);
 
   const hour = getHourInSlovenia(now);
   const greeting = hour < 12 ? t('Dobro jutro') : hour < 18 ? t('Dober dan') : t('Dober večer');
@@ -110,6 +113,9 @@ export default function DashboardPage() {
           label={t('Učni pas tedna')}
           caption={t('Učni pas tedna')}
         />
+        {streak > 0 && (
+          <p className="mt-3 text-small text-rp-muted">{t('Učni niz: {count} dni.', { count: streak })}</p>
+        )}
 
         {!subjectsLoading && (
           <div data-tour="dash-primary" className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">

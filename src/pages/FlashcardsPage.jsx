@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
@@ -15,6 +15,7 @@ import { cardFolders } from '../utils/cardFolders';
 import { checkAnswer, dueCards, nextReview } from '../utils/review';
 import { getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
+import { cardCsv, parseSharedCards } from '../utils/cardShare';
 
 function shuffle(list) {
   const array = [...list];
@@ -109,7 +110,7 @@ export default function FlashcardsPage() {
   // /flashcards?note=<id> (from a note) opens the generator on that note.
   const fromNote = searchParams.get('note');
   const [aiOpen, setAiOpen] = useState(Boolean(fromNote));
-  const [modalOpen, setModalOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(searchParams.get('new') === '1');
   const [editCard, setEditCard] = useState(null);
   const [openFolders, setOpenFolders] = useState(() => new Set());
   const [session, setSession] = useState(null);
@@ -119,6 +120,9 @@ export default function FlashcardsPage() {
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState(undefined);
   const [startedFrom, setStartedFrom] = useState(null);
+  const [cardFilter, setCardFilter] = useState('all');
+  const [deckNote, setDeckNote] = useState(null);
+  const deckImportRef = useRef(null);
   const today = getSlovenianDateKey();
   const due = useMemo(() => dueCards(cards, today), [cards, today]);
 
@@ -193,14 +197,66 @@ export default function FlashcardsPage() {
 
   const card = session ? cards.find((item) => item.id === session.ids[index]) || null : null;
 
-  function mark(known) {
+  function mark(rating) {
     if (!card) return;
-    updateCard(card.id, nextReview(card, known, today));
+    updateCard(card.id, nextReview(card, rating, today));
     setFlipped(false);
     setTyped('');
     setVerdict(undefined);
     if (index + 1 >= session.ids.length) setSession(null);
     else setIndex(index + 1);
+  }
+
+  function exportDeck(format) {
+    if (!cards.length) return;
+    const isCsv = format === 'csv';
+    const content = isCsv ? cardCsv(cards) : JSON.stringify({ format: 'scribe-cards', flashcards: cards.map(({ front, back, kind, difficulty, source, subjectId }) => ({ front, back, kind, difficulty, source, subjectId })) }, null, 2);
+    const blob = new Blob([content], { type: isCsv ? 'text/csv;charset=utf-8' : 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `scribe-kartice-${today}.${isCsv ? 'csv' : 'json'}`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function importDeck(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const text = await file.text();
+    const list = parseSharedCards(text);
+    if (!list.length) {
+      setDeckNote(t('Datoteka ne vsebuje uporabnih kartic.'));
+      return;
+    }
+    const subjectId = lastSubjectId || subjects[0]?.id;
+    const ok = await addCards(list.map((card) => ({ ...card, subjectId })));
+    setDeckNote(ok ? t('Uvoženih kartic: {count}.', { count: list.length }) : t('Kartic ni bilo mogoče uvoziti.'));
+  }
+
+  async function shareDeck() {
+    if (!cards.length) return;
+    const payload = JSON.stringify({ format: 'scribe-cards', flashcards: cards.map(({ front, back, kind, difficulty, source }) => ({ front, back, kind, difficulty, source })) });
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('Kartice'), text: payload });
+        return;
+      } catch {
+        // Sharing can be cancelled; copying remains useful.
+      }
+    }
+    await navigator.clipboard?.writeText(payload);
+    setDeckNote(t('Podatki kompleta so kopirani v odložišče.'));
+  }
+
+  function beginFiltered() {
+    const filtered = cardFilter === 'due'
+      ? due
+      : cardFilter === 'weak'
+        ? cards.filter((card) => !card.known)
+        : cards;
+    study(t('Izbrane kartice'), filtered);
   }
 
   function subfolderTitle(group) {
@@ -229,8 +285,24 @@ export default function FlashcardsPage() {
             {notes.length > 0 && (
               <button type="button" onClick={() => setAiOpen(true)} className="btn">{t('Kartice iz zapiska')}</button>
             )}
+            {cards.length > 0 && (
+              <>
+                <select value={cardFilter} onChange={(event) => setCardFilter(event.target.value)} aria-label={t('Filtriraj kartice')} className="field !w-auto">
+                  <option value="all">{t('Vse kartice')}</option>
+                  <option value="due">{t('Za ponavljanje')}</option>
+                  <option value="weak">{t('Šibke kartice')}</option>
+                </select>
+                <button type="button" onClick={beginFiltered} className="btn">{t('Uči izbrano')}</button>
+                <button type="button" onClick={() => exportDeck('json')} className="btn btn-link">{t('Izvozi')}</button>
+                <button type="button" onClick={() => exportDeck('csv')} className="btn btn-link">{t('CSV')}</button>
+                <button type="button" onClick={shareDeck} className="btn btn-link">{t('Deli')}</button>
+                <button type="button" onClick={() => deckImportRef.current?.click()} className="btn btn-link">{t('Uvozi')}</button>
+                <input ref={deckImportRef} type="file" accept="application/json,.json,text/csv,.csv" onChange={importDeck} className="sr-only" tabIndex={-1} aria-hidden="true" />
+              </>
+            )}
           </div>
         )}
+        {deckNote && <p className="mt-3 text-small text-rp-muted" role="status">{deckNote}</p>}
       </section>
 
       {error ? (
@@ -292,8 +364,10 @@ export default function FlashcardsPage() {
               </form>
             ) : flipped ? (
               <>
-                <button type="button" onClick={() => mark(false)} className="btn btn-lg">{t('Še ne znam')}</button>
-                <button type="button" onClick={() => mark(true)} className="btn btn-primary btn-lg">{t('Znam')}</button>
+                <button type="button" onClick={() => mark('again')} className="btn btn-lg">{t('Spet')}</button>
+                <button type="button" onClick={() => mark('hard')} className="btn btn-lg">{t('Težko')}</button>
+                <button type="button" onClick={() => mark('good')} className="btn btn-primary btn-lg">{t('Dobro')}</button>
+                <button type="button" onClick={() => mark('easy')} className="btn btn-lg">{t('Enostavno')}</button>
               </>
             ) : (
               <button type="button" onClick={() => setFlipped(true)} className="btn btn-lg col-span-2">{t('Pokaži odgovor')}</button>

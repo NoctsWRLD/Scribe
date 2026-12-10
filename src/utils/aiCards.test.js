@@ -17,6 +17,12 @@ describe('parseCards', () => {
     expect(parseCards('ni json [ { ')).toEqual([]);
     expect(parseCards(undefined)).toEqual([]);
   });
+
+  it('preserves source-grounding and card type metadata', () => {
+    expect(parseCards('[{"q":"Kaj je ATP?","a":"Energijska molekula.","kind":"definition","source":"ATP je energijska molekula.","difficulty":"medium"}]')).toEqual([
+      { front: 'Kaj je ATP?', back: 'Energijska molekula.', kind: 'definition', source: 'ATP je energijska molekula.', difficulty: 'medium' },
+    ]);
+  });
 });
 
 describe('parseQuiz', () => {

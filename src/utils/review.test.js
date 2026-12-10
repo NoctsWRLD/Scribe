@@ -3,13 +3,18 @@ import { checkAnswer, dueCards, isDue, nextReview } from './review';
 
 describe('review schedule', () => {
   it('moves a known card further out each time', () => {
-    expect(nextReview({}, true, '2026-12-03')).toEqual({ known: true, box: 1, due: '2026-12-04' });
-    expect(nextReview({ box: 1 }, true, '2026-12-03')).toEqual({ known: true, box: 2, due: '2026-12-06' });
+    expect(nextReview({}, true, '2026-12-03')).toEqual({ known: true, box: 1, due: '2026-12-04', lastReviewed: '2026-12-03' });
+    expect(nextReview({ box: 1 }, true, '2026-12-03')).toEqual({ known: true, box: 2, due: '2026-12-06', lastReviewed: '2026-12-03' });
     expect(nextReview({ box: 6 }, true, '2026-12-03').box).toBe(6);
   });
 
   it('sends a missed card back to tomorrow', () => {
-    expect(nextReview({ box: 4 }, false, '2026-12-31')).toEqual({ known: false, box: 0, due: '2027-01-01' });
+    expect(nextReview({ box: 4 }, false, '2026-12-31')).toEqual({ known: false, box: 0, due: '2027-01-01', lastReviewed: '2026-12-31' });
+  });
+
+  it('supports four review ratings without changing the retry schedule', () => {
+    expect(nextReview({ box: 2 }, 'again', '2026-12-03').due).toBe('2026-12-04');
+    expect(nextReview({ box: 0 }, 'easy', '2026-12-03').due).toBe('2026-12-06');
   });
 
   it('treats cards without a date as due', () => {

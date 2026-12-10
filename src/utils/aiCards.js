@@ -1,8 +1,11 @@
 /** How many cards one note may produce; more is a wall nobody revises. */
 export const MAX_AI_CARDS = 15;
 
-export function cardsPrompt(language) {
-  return `You write flashcards for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","a":"short answer"}]. Make 5 to ${MAX_AI_CARDS} cards about the most important facts, terms and definitions. One fact per card. Answers under 40 words. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
+export function cardsPrompt(language, options = {}) {
+  const count = Math.max(5, Math.min(MAX_AI_CARDS, Number(options.count) || 10));
+  const types = Array.isArray(options.types) && options.types.length ? options.types.join(', ') : 'definition';
+  const difficulty = ['easy', 'balanced', 'exam'].includes(options.difficulty) ? options.difficulty : 'balanced';
+  return `You write flashcards for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","a":"short answer","kind":"definition","source":"exact note excerpt","difficulty":"medium"}]. Make exactly ${count} cards. Use these card kinds: ${types}. Difficulty: ${difficulty}. Cover important facts, terms, definitions and connections. One fact per card. Answers under 40 words. Add a short exact source excerpt from the notes. Avoid duplicate ideas. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
 }
 
 /**
@@ -30,10 +33,16 @@ export function jsonArray(reply) {
 /** Pull cards out of a reply; models sometimes use other key names, and entries need both sides. */
 export function parseCards(reply) {
   return jsonArray(reply)
-    .map((item) => ({
-      front: String(item?.q ?? item?.question ?? item?.front ?? '').trim().slice(0, 500),
-      back: String(item?.a ?? item?.answer ?? item?.back ?? '').trim().slice(0, 1000),
-    }))
+    .map((item) => {
+      const card = {
+        front: String(item?.q ?? item?.question ?? item?.front ?? '').trim().slice(0, 500),
+        back: String(item?.a ?? item?.answer ?? item?.back ?? '').trim().slice(0, 1000),
+      };
+      if (item?.kind) card.kind = String(item.kind).trim().slice(0, 30);
+      if (item?.source) card.source = String(item.source).trim().slice(0, 500);
+      if (item?.difficulty) card.difficulty = String(item.difficulty).trim().slice(0, 30);
+      return card;
+    })
     .filter((card) => card.front && card.back)
     .slice(0, MAX_AI_CARDS);
 }

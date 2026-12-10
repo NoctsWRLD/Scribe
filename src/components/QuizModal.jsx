@@ -4,12 +4,14 @@ import ModelPicker, { useLocalModel } from './ModelPicker';
 import { aiError, ask } from '../services/aiProviders';
 import { QUIZ_LENGTH, parseQuiz, quizPrompt } from '../utils/aiCards';
 import { useI18n } from '../i18n';
+import { useFlashcards } from '../hooks/useStudy';
+import { useSubjects } from '../hooks/useFirestore';
 
 /**
  * Preizkusi se: the AI writes a short multiple-choice test from the student's
  * notes; each answer shows right or wrong with a one-line explanation.
  */
-export default function QuizModal({ isOpen, onClose, title, source }) {
+export default function QuizModal({ isOpen, onClose, title, source, subjectId }) {
   const { t, localeMeta } = useI18n();
   const model = useLocalModel();
   const [questions, setQuestions] = useState(null);
@@ -18,10 +20,14 @@ export default function QuizModal({ isOpen, onClose, title, source }) {
   const [score, setScore] = useState(0);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(null);
+  const [missed, setMissed] = useState([]);
+  const { addCards } = useFlashcards();
+  const { subjects } = useSubjects();
 
   function close() {
     setQuestions(null);
     setFailed(null);
+    setMissed([]);
     onClose();
   }
 
@@ -43,6 +49,7 @@ export default function QuizModal({ isOpen, onClose, title, source }) {
       setIndex(0);
       setPicked(null);
       setScore(0);
+      setMissed([]);
     } catch (error) {
       console.error('Test ni nastal:', error);
       setFailed(aiError(model.modelId, error));
@@ -55,6 +62,19 @@ export default function QuizModal({ isOpen, onClose, title, source }) {
     if (picked !== null) return;
     setPicked(option);
     if (option === questions[index].answer) setScore((value) => value + 1);
+    else setMissed((previous) => [...previous, questions[index]]);
+  }
+
+  async function saveMissedCards() {
+    const resolvedSubject = subjectId || subjects[0]?.id;
+    if (!resolvedSubject || !missed.length) return;
+    await addCards(missed.map((question) => ({
+      subjectId: resolvedSubject,
+      front: question.question,
+      back: question.options[question.answer],
+      kind: 'quiz',
+      source: title,
+    })));
   }
 
   const question = questions?.[index];
@@ -76,6 +96,9 @@ export default function QuizModal({ isOpen, onClose, title, source }) {
         </>
       ) : finished ? (
         <>
+          {missed.length > 0 && (
+            <button type="button" onClick={saveMissedCards} className="btn">{t('Shrani napake kot kartice ({count})', { count: missed.length })}</button>
+          )}
           <button type="button" onClick={generate} disabled={working} className="btn">{working ? t('Pišem vprašanja …') : t('Nov test')}</button>
           <button type="button" onClick={close} className="btn btn-primary">{t('Zapri')}</button>
         </>

@@ -83,7 +83,9 @@ export function collectAccountData({ account, subjects, tasks, exams, cards, ses
       completed,
     })),
     exams: exams.map(({ id, title, subjectId, date }) => ({ id, title, subjectId, date })),
-    flashcards: cards.map(({ id, subjectId, front, back, known }) => ({ id, subjectId, front, back, known })),
+    flashcards: cards.map(({ id, subjectId, noteId, front, back, known, box, due, lastReviewed, kind, difficulty, source }) => ({
+      id, subjectId, noteId, front, back, known, box, due, lastReviewed, kind, difficulty, source,
+    })),
     focusSessions: sessions.map(({ id, minutes, mode, day }) => ({ id, minutes, mode, day })),
     notes: notes.map(({ id, title, subjectId, content, source }) => ({ id, title, subjectId, content, source })),
     grades: grades.map(({ id, subjectId, value, kind, date }) => ({ id, subjectId, value, kind, date })),
@@ -165,9 +167,16 @@ export async function importAccountData(uid, data) {
   cards.forEach((card) => {
     batch.set(doc(db, 'flashcards', card.id), {
       subjectId: typeof card.subjectId === 'string' ? card.subjectId : '',
-      front: card.front,
-      back: card.back,
+      noteId: typeof card.noteId === 'string' ? card.noteId : '',
+      front: typeof card.front === 'string' ? card.front : '',
+      back: typeof card.back === 'string' ? card.back : '',
       known: Boolean(card.known),
+      box: Number.isInteger(card.box) ? card.box : 0,
+      due: typeof card.due === 'string' ? card.due : '',
+      lastReviewed: typeof card.lastReviewed === 'string' ? card.lastReviewed : '',
+      kind: typeof card.kind === 'string' ? card.kind : '',
+      difficulty: typeof card.difficulty === 'string' ? card.difficulty : '',
+      source: typeof card.source === 'string' ? card.source : '',
       uid,
       createdAt: serverTimestamp(),
     });

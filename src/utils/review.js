@@ -15,9 +15,12 @@ export function dueCards(cards, today) {
 
 /** The fields to save after an answer: right moves the card up a box, wrong sends it back to tomorrow. */
 export function nextReview(card, known, today) {
-  if (!known) return { known: false, box: 0, due: addDaysToDateKey(today, 1) };
-  const box = Math.min((card.box || 0) + 1, INTERVALS.length);
-  return { known: true, box, due: addDaysToDateKey(today, INTERVALS[box - 1]) };
+  if (known === false || known === 'again') return { known: false, box: 0, due: addDaysToDateKey(today, 1), lastReviewed: today };
+  const boxOffset = known === 'easy' ? 2 : known === 'hard' ? 0 : 1;
+  const box = known === true
+    ? Math.min((card.box || 0) + 1, INTERVALS.length)
+    : Math.min(Math.max((card.box || 0) + boxOffset, 1), INTERVALS.length);
+  return { known: known !== 'hard' && known !== 'again', box, due: addDaysToDateKey(today, INTERVALS[box - 1]), lastReviewed: today };
 }
 
 function normalize(text) {

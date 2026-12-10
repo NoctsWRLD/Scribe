@@ -9,7 +9,7 @@ import NavIcon from './NavIcon';
 import Avatar from './Avatar';
 import NotificationBell from './NotificationBell';
 import { useNotifications } from '../contexts/NotificationsContext';
-import { ChevronDownIcon, ChevronRightIcon, GearIcon, LogOutIcon, UserIcon, XIcon } from './icons';
+import { ChevronDownIcon, ChevronRightIcon, GearIcon, LogOutIcon, SearchIcon, UserIcon, XIcon } from './icons';
 
 function DestinationLink({ item, pathname, onNavigate, badge = 0 }) {
   const { t } = useI18n();
@@ -146,7 +146,7 @@ function AccountDropdown() {
   );
 }
 
-function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubjects }) {
+function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubjects, onOpenSearch }) {
   const { t } = useI18n();
   const { unreadChats } = useNotifications();
   const badgeFor = (item) => (item.to === '/chat' ? unreadChats.size : 0);
@@ -168,6 +168,11 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
           <span className="font-display text-[17px] font-semibold tracking-tight text-rp-text">Scribe</span>
         </Link>
         {!onClose && <NotificationBell placement="left" />}
+        {!onClose && (
+          <button type="button" onClick={onOpenSearch} aria-label={t('Iskanje')} className="btn btn-icon ml-auto">
+            <SearchIcon className="h-4 w-4" />
+          </button>
+        )}
         {onClose && (
             <button ref={closeButtonRef} type="button" onClick={onClose} aria-label={t('Zapri meni')} className="btn btn-icon lg:hidden">
             <XIcon className="h-5 w-5" />
@@ -226,7 +231,7 @@ function SidebarContent({ pathname, onNavigate, onClose, closeButtonRef, hasSubj
   );
 }
 
-export default function SideNav({ pathname, open, onClose }) {
+export default function SideNav({ pathname, open, onClose, onOpenSearch }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const { t } = useI18n();
@@ -272,7 +277,7 @@ export default function SideNav({ pathname, open, onClose }) {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-rp-line bg-rp-panel lg:flex">
-        <SidebarContent pathname={pathname} hasSubjects={hasSubjects} />
+        <SidebarContent pathname={pathname} hasSubjects={hasSubjects} onOpenSearch={onOpenSearch} />
       </aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -289,7 +294,7 @@ export default function SideNav({ pathname, open, onClose }) {
             aria-label={t('Meni')}
             className="modal-pop absolute inset-y-0 left-0 flex w-[min(18rem,88vw)] flex-col border-r border-rp-line bg-rp-panel"
           >
-            <SidebarContent pathname={pathname} hasSubjects={hasSubjects} onNavigate={closeAndReturnFocus} onClose={closeAndReturnFocus} closeButtonRef={closeRef} />
+            <SidebarContent pathname={pathname} hasSubjects={hasSubjects} onNavigate={closeAndReturnFocus} onClose={closeAndReturnFocus} closeButtonRef={closeRef} onOpenSearch={onOpenSearch} />
           </aside>
         </div>
       )}

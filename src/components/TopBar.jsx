@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import Logo from './Logo';
-import { MenuIcon } from './icons';
+import { MenuIcon, SearchIcon } from './icons';
 import NotificationBell from './NotificationBell';
 
-export default function TopBar({ onOpenMenu }) {
+export default function TopBar({ onOpenMenu, onOpenSearch }) {
   const { t } = useI18n();
 
   return (
@@ -17,6 +17,9 @@ export default function TopBar({ onOpenMenu }) {
         <div className="ml-auto">
           <NotificationBell />
         </div>
+        <button type="button" onClick={onOpenSearch} aria-label={t('Iskanje')} className="btn btn-icon">
+          <SearchIcon className="h-5 w-5" />
+        </button>
         <button
           id="mobile-menu-button"
           type="button"
