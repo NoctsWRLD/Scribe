@@ -4,7 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebaseDb';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
-import { useExams } from '../hooks/useStudy';
+import { useExams, useFlashcards } from '../hooks/useStudy';
 import { useClassItems, useClasses } from '../hooks/useTogether';
 import { alertDialog, confirmDialog } from '../components/Dialogs';
 import Modal from '../components/Modal';
@@ -101,6 +101,42 @@ function AddToMineModal({ item, subjects, onClose, onAdd }) {
   );
 }
 
+function ImportStudyPackModal({ item, subjects, onClose, onImport }) {
+  const { t } = useI18n();
+  const match = subjects.find((subject) => subject.name.toLowerCase() === item.subject.toLowerCase());
+  const [subjectId, setSubjectId] = useState(match?.id || NEW_SUBJECT);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Modal
+      isOpen
+      size="sm"
+      onClose={onClose}
+      title={t('Uvozi komplet')}
+      description={t('{count} kartic iz »{title}«', { count: Array.isArray(item.cards) ? item.cards.length : 0, title: item.title })}
+      footer={(
+        <>
+          <button type="button" onClick={onClose} className="btn">{t('Prekliči')}</button>
+          <button type="button" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try {
+              if (await onImport(subjectId)) onClose();
+            } finally {
+              setBusy(false);
+            }
+          }} className="btn btn-primary">{busy ? t('Uvažam …') : t('Uvozi komplet')}</button>
+        </>
+      )}
+    >
+      <label className="field-label" htmlFor="import-pack-subject">{t('Pod predmet')}</label>
+      <Select id="import-pack-subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="field">
+        {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+        {!match && <option value={NEW_SUBJECT}>{t('Nov predmet »{name}«', { name: item.subject })}</option>}
+      </Select>
+    </Modal>
+  );
+}
+
 function ClassView({ group }) {
   const { t, tn, localeTag } = useI18n();
   const memberForms = { one: t('član'), two: t('člana'), few: t('člani'), other: t('članov') };
@@ -108,14 +144,16 @@ function ClassView({ group }) {
   const { subjects, addSubject } = useSubjects();
   const { tasks, addTask } = useTasks();
   const { exams, addExam } = useExams();
+  const { addCards } = useFlashcards();
   const { items, loading, error, postItem, deleteItem } = useClassItems(group.id);
   const [names, setNames] = useState({});
   const [draft, setDraft] = useState({ kind: 'exam', title: '', subject: '', date: '' });
   const [posting, setPosting] = useState(false);
   const [adding, setAdding] = useState(null);
+  const [importingPack, setImportingPack] = useState(null);
   const [copied, setCopied] = useState(false);
   const today = getSlovenianDateKey();
-  const upcoming = items.filter((item) => item.date >= today);
+  const upcoming = items.filter((item) => item.kind === 'studyPack' || item.date >= today);
   const isOwner = group.ownerUid === currentUser.uid;
 
   useEffect(() => {
@@ -126,9 +164,9 @@ function ClassView({ group }) {
   }, [group.members]);
 
   // Already copied? Same title and date among the student's own tests or tasks.
-  const isAdded = (item) => (item.kind === 'exam'
+  const isAdded = (item) => item.kind === 'exam'
     ? exams.some((exam) => exam.title === item.title && exam.date === item.date)
-    : tasks.some((task) => task.title === item.title && task.dueDate === item.date));
+    : item.kind === 'task' && tasks.some((task) => task.title === item.title && task.dueDate === item.date);
 
   async function post(event) {
     event.preventDefault();
@@ -150,6 +188,14 @@ function ClassView({ group }) {
     if (!id) return;
     if (item.kind === 'exam') await addExam({ title: item.title, subjectId: id, date: item.date });
     else await addTask({ title: item.title, description: '', subjectId: id, dueDate: item.date });
+  }
+
+  async function importPack(item, subjectId) {
+    const id = subjectId === NEW_SUBJECT
+      ? await addSubject({ name: item.subject, colorIndex: subjects.length % 10 })
+      : subjectId;
+    if (!id) return false;
+    return addCards(item.cards.map((card) => ({ ...card, subjectId: id })));
   }
 
   async function copyInvite() {
@@ -178,7 +224,7 @@ function ClassView({ group }) {
       <div>
         <h3 className="mb-2 text-subtitle text-rp-text">{t('Prihaja v razredu')}</h3>
         {error ? <ErrorState message={t(error)} /> : loading ? <Skeleton lines={3} /> : upcoming.length === 0 ? (
-          <p className="border-t border-rp-line py-4 text-body text-rp-muted">{t('Nič ni objavljeno. Ko nekdo izve za test ali nalogo, naj jo objavi tukaj.')}</p>
+          <p className="border-t border-rp-line py-4 text-body text-rp-muted">{t('Nič ni objavljeno. Ko nekdo izve za test ali nalogo ali želi deliti kartice, naj jih objavi tukaj.')}</p>
         ) : (
           <ul className="ledger">
             {upcoming.map((item) => {
@@ -192,11 +238,13 @@ function ClassView({ group }) {
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-body font-semibold text-rp-text">{item.title}</p>
                     <p className="text-small text-rp-muted">
-                      {[item.kind === 'exam' ? t('Test') : t('Naloga'), item.subject, item.authorName].join(' · ')}
+                      {[item.kind === 'exam' ? t('Test') : item.kind === 'task' ? t('Naloga') : t('Kartični komplet'), item.subject, item.authorName].join(' · ')}
                       <span className="sr-only">, {formatDate(item.date, { weekday: 'long', day: 'numeric', month: 'long' }, localeTag)}</span>
                     </p>
                   </div>
-                  {added ? (
+                  {item.kind === 'studyPack' ? (
+                    <button type="button" onClick={() => setImportingPack(item)} className="btn btn-sm shrink-0">{t('Uvozi komplet')}</button>
+                  ) : added ? (
                     <span className="flex shrink-0 items-center gap-1 text-small font-semibold text-rp-success"><CheckIcon className="h-4 w-4" />{t('Dodano')}</span>
                   ) : (
                     <button type="button" onClick={() => setAdding(item)} className="btn btn-sm shrink-0">{t('Dodaj k sebi')}</button>
@@ -259,6 +307,14 @@ function ClassView({ group }) {
 
       {adding && (
         <AddToMineModal item={adding} subjects={subjects} onClose={() => setAdding(null)} onAdd={(subjectId) => addToMine(adding, subjectId)} />
+      )}
+      {importingPack && (
+        <ImportStudyPackModal
+          item={importingPack}
+          subjects={subjects}
+          onClose={() => setImportingPack(null)}
+          onImport={(subjectId) => importPack(importingPack, subjectId)}
+        />
       )}
     </section>
   );

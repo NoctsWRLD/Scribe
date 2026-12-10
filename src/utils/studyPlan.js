@@ -13,7 +13,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
  * tests, readiness, open homework, cards due and grade average, then which
  * lessons fall on which day. Only titles and numbers, no note text.
  */
-export function planContext({ today, subjects, exams, tasks, cards, grades, timetable, leftover = [] }) {
+export function planContext({ today, subjects, exams, tasks, cards, grades, quizAttempts = [], timetable, leftover = [] }) {
   const lines = [`Today is ${today} (${WEEKDAYS[getDateKeyDayOfWeek(today)]}).`, '', 'Subjects:'];
   const last = addDaysToDateKey(today, 13);
   for (const subject of subjects) {
@@ -21,12 +21,20 @@ export function planContext({ today, subjects, exams, tasks, cards, grades, time
     const known = subjectCards.filter((card) => card.known).length;
     const due = subjectCards.filter((card) => isDue(card, today)).length;
     const mean = average(grades.filter((grade) => grade.subjectId === subject.id).map((grade) => grade.value));
+    const recentQuizzes = quizAttempts
+      .filter((attempt) => attempt.subjectId === subject.id && attempt.total > 0)
+      .slice(0, 5);
+    const quizAccuracy = recentQuizzes.length
+      ? Math.round((recentQuizzes.reduce((sum, attempt) => sum + attempt.score / attempt.total, 0) / recentQuizzes.length) * 100)
+      : null;
+    const quizMisses = recentQuizzes.reduce((sum, attempt) => sum + (attempt.missed?.length || 0), 0);
     const facts = [
       ...exams.filter((exam) => exam.subjectId === subject.id && exam.date >= today && exam.date <= last)
         .map((exam) => `test "${exam.title}" on ${exam.date}`),
       ...tasks.filter((task) => task.subjectId === subject.id && !task.completed && task.dueDate && task.dueDate <= last)
         .map((task) => `homework "${task.title}" due ${task.dueDate}`),
       subjectCards.length ? `${subjectCards.length} flashcards, ${Math.round((known / subjectCards.length) * 100)}% known, ${due} due for review` : 'no flashcards',
+      recentQuizzes.length ? `${recentQuizzes.length} recent practice tests, ${quizAccuracy}% average, ${quizMisses} missed concepts to revisit` : null,
       mean === null ? null : `grade average ${mean.toFixed(2)} (1 worst, 5 best)`,
     ].filter(Boolean);
     lines.push(`- ${subject.name}: ${facts.join('; ')}`);
@@ -54,7 +62,7 @@ export function planPrompt(language, minutesPerDay) {
   return `You plan a school student's revision for the next ${PLAN_DAYS} days, starting today. Write the "text" fields in ${language}.
 Return ONLY a JSON array, no other text, one entry per day, like [{"date":"YYYY-MM-DD","items":[{"subject":"exact subject name","kind":"cards","minutes":15,"text":"short concrete task"}]}].
 Rules: at most ${minutesPerDay} minutes per day in total; 1 to 4 items per day; minutes 5 to 60 each; "kind" is one of ${PLAN_KINDS.join(', ')} (cards = review flashcards, quiz = practice test, notes = read or make notes, task = one of the listed homework items only, review = go over a topic). Use "cards" only for subjects that have flashcards.
-Priorities: tests coming soon and subjects with low readiness or low grades get the most time; start a test's revision several days before it and do a practice test the day before; plan homework before its due date; review flashcards that are due; lighter days before many lessons. Use only the subject names given. Weekends may have a bit more. Every "text" is one specific action under 90 characters, no greetings.`;
+Priorities: tests coming soon and subjects with low readiness, low recent quiz accuracy, missed concepts or low grades get the most time; revisit missed quiz concepts and start a test's revision several days before it; plan homework before its due date; review flashcards that are due; lighter days before many lessons. Use only the subject names given. Weekends may have a bit more. Every "text" is one specific action under 90 characters, no greetings.`;
 }
 
 /** Keep only well-formed days inside the plan window and well-formed items; everything starts not done. */

@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "rules:check": "firebase emulators:exec --only firestore --project demo-scribe --config firebase.emulator.json \"node scripts/check-rules.mjs\"",
+    "rules:check": "npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-scribe --config firebase.emulator.json \"node scripts/check-rules.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -100,6 +100,30 @@ for (const [code, uid] of [['AAAAAA', 'A'], ['BBBBBB', 'B']]) {
     body: { fields: { uid: string(uid), createdAt: { timestampValue: timestamp } } },
   });
 }
+for (const uid of ['A', 'B']) {
+  await call('PATCH', `/subjects/subject${uid}`, {
+    uid: 'admin',
+    body: {
+      fields: {
+        name: string('Biology'),
+        colorIndex: { integerValue: '0' },
+        uid: string(uid),
+        createdAt: { timestampValue: timestamp },
+      },
+    },
+  });
+}
+await call('PATCH', '/classes/ABC234', {
+  uid: 'admin',
+  body: {
+    fields: {
+      name: string('8.b'),
+      ownerUid: string('A'),
+      members: { arrayValue: { values: [string('A')] } },
+      createdAt: { timestampValue: timestamp },
+    },
+  },
+});
 
 // ── The language preference ──────────────────────────────────────────────────
 let response = await call('PATCH', '/users/A', {
@@ -185,6 +209,121 @@ response = await commit('A', [
   },
 ]);
 check('a message sent inside the cooldown is refused', response.status, 403, response.text);
+
+// ── Generated flashcards store only bounded, validated AI metadata ────────────
+function cardWrite(id, uid, subjectId, metadata = {}) {
+  return {
+    update: {
+      name: `${documentRoot}/flashcards/${id}`,
+      fields: {
+        subjectId: string(subjectId),
+        front: string('What do mitochondria produce?'),
+        back: string('Energy for the cell.'),
+        known: { booleanValue: false },
+        uid: string(uid),
+        ...Object.fromEntries(Object.entries(metadata).map(([key, value]) => [key, string(value)])),
+      },
+    },
+    currentDocument: { exists: false },
+    updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+  };
+}
+response = await commit('A', [cardWrite('generated', 'A', 'subjectA', {
+  noteId: 'note-a',
+  kind: 'comprehension',
+  difficulty: 'medium',
+  source: 'Mitochondria produce energy for the cell.',
+})]);
+check('generated cards with bounded source metadata can be saved', response.status, 200, response.text);
+response = await commit('A', [cardWrite('bad-source', 'A', 'subjectA', {
+  source: 'x'.repeat(501),
+})]);
+check('an oversized card source is refused', response.status, 403, response.text);
+response = await commit('A', [cardWrite('foreign-subject', 'A', 'subjectB')]);
+check("a card cannot be attached to another user's subject", response.status, 403, response.text);
+
+// ── Private adaptive-practice history ────────────────────────────────────────
+const quizMistake = {
+  mapValue: {
+    fields: {
+      question: string('What do mitochondria produce?'),
+      answer: string('Energy for the cell.'),
+      chosen: string('Protein.'),
+    },
+  },
+};
+const quizAttemptWrite = (id, uid, subjectId, missed = [quizMistake]) => ({
+  update: {
+    name: `${documentRoot}/quizAttempts/${id}`,
+    fields: {
+      subjectId: string(subjectId),
+      title: string('Cell biology'),
+      score: { integerValue: '7' },
+      total: { integerValue: '8' },
+      missed: { arrayValue: { values: missed } },
+      uid: string(uid),
+    },
+  },
+  currentDocument: { exists: false },
+  updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+});
+response = await commit('A', [quizAttemptWrite('attempt', 'A', 'subjectA')]);
+check('an owner can save private quiz history', response.status, 200, response.text);
+response = await commit('A', [quizAttemptWrite('foreign-attempt', 'A', 'subjectB')]);
+check("quiz history cannot reference another user's subject", response.status, 403, response.text);
+response = await commit('A', [quizAttemptWrite('bad-attempt', 'A', 'subjectA', [{
+  mapValue: { fields: { question: string('Q'), answer: string('A'), chosen: string('B'), uid: string('B') } },
+}])]);
+check('quiz mistakes reject unexpected fields', response.status, 403, response.text);
+response = await call('GET', '/quizAttempts/attempt', { uid: 'B' });
+check("another account cannot read a student's quiz history", response.status, 403);
+
+// ── Push tokens are private device credentials ────────────────────────────────
+response = await commit('A', [{
+  update: {
+    name: `${documentRoot}/pushTokens/deviceA`,
+    fields: {
+      uid: string('A'),
+      token: string('x'.repeat(40)),
+      timezone: string('Europe/Ljubljana'),
+      warningDays: { integerValue: '3' },
+      locale: string('sl'),
+      enabled: { booleanValue: true },
+    },
+  },
+  currentDocument: { exists: false },
+  updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }],
+}]);
+check('an owner can register a bounded push token', response.status, 200, response.text);
+response = await call('GET', '/pushTokens/deviceA', { uid: 'B' });
+check("another account cannot read a device's push token", response.status, 403);
+
+// ── Study packs are shared only inside their class ───────────────────────────
+const packCard = (front, back) => ({
+  mapValue: { fields: { front: string(front), back: string(back) } },
+});
+const classPackWrite = (id, cards) => ({
+  update: {
+    name: `${documentRoot}/classes/ABC234/items/${id}`,
+    fields: {
+      kind: string('studyPack'),
+      title: string('Cell biology'),
+      subject: string('Biology'),
+      date: string('2026-12-03'),
+      authorUid: string('A'),
+      authorName: string('A'),
+      cards: { arrayValue: { values: cards } },
+    },
+  },
+  currentDocument: { exists: false },
+  updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+});
+response = await commit('A', [classPackWrite('pack', [packCard('Question', 'Answer')])]);
+check('a class member can publish a bounded study pack', response.status, 200, response.text);
+response = await commit('A', [classPackWrite('oversized-pack', [packCard('x'.repeat(501), 'Answer')])]);
+check('study packs reject oversized card text', response.status, 403, response.text);
+response = await call('GET', '/classes/ABC234/items/pack', { uid: 'B' });
+check('a study pack is unreadable outside its class', response.status, 403);
 
 // ── The default deny ─────────────────────────────────────────────────────────
 response = await call('DELETE', '/users/A', { uid: 'B' });

@@ -33,7 +33,7 @@ import { db } from '../firebaseDb';
 import { validatePassword } from '../utils/password';
 
 /** Collections that belong to one account and are deleted with it. */
-const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades', 'plans', 'readState'];
+const OWNED_COLLECTIONS = ['subjects', 'tasks', 'exams', 'flashcards', 'focusSessions', 'scheduleEvents', 'notes', 'grades', 'quizAttempts', 'pushTokens', 'plans', 'readState'];
 
 /** Confirm the current password before a sensitive change. */
 export async function reauthenticate(user, password) {
@@ -63,7 +63,7 @@ export async function changeAccountPassword(user, password, newPassword) {
  * Collect the account's data. The caller decides what to do with the result;
  * nothing leaves the device here.
  */
-export function collectAccountData({ account, subjects, tasks, exams, cards, sessions, notes = [], grades = [] }) {
+export function collectAccountData({ account, subjects, tasks, exams, cards, sessions, notes = [], grades = [], quizAttempts = [] }) {
   return {
     format: 'scribe-export',
     version: 1,
@@ -89,6 +89,9 @@ export function collectAccountData({ account, subjects, tasks, exams, cards, ses
     focusSessions: sessions.map(({ id, minutes, mode, day }) => ({ id, minutes, mode, day })),
     notes: notes.map(({ id, title, subjectId, content, source }) => ({ id, title, subjectId, content, source })),
     grades: grades.map(({ id, subjectId, value, kind, date }) => ({ id, subjectId, value, kind, date })),
+    quizAttempts: quizAttempts.map(({ id, subjectId, noteId, title, score, total, missed }) => ({
+      id, subjectId, noteId, title, score, total, missed,
+    })),
   };
 }
 

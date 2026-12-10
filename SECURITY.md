@@ -60,8 +60,9 @@ author does not own.
    `src/utils/chatChannels.js` (the same derivation the chat screen uses), and
    stops **before** removing the login when a step can still be retried. It
    also refuses to run without the password.
-4. **Response headers.** `vercel.json` now sends `X-Content-Type-Options`,
-   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and HSTS.
+4. **Response headers.** `vercel.json` now sends CSP,
+   `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+   `Permissions-Policy` and HSTS. These headers apply only when hosted on Vercel.
 5. **A repeatable check.** `npm run rules:check` runs the rules against the
    Firestore emulator with a hostile client and asserts the answers
    (`scripts/check-rules.mjs`, config in `firebase.emulator.json`). It cannot
@@ -104,15 +105,18 @@ These are decisions, not oversights. Each one names the fix if it ever bites.
   one; deletion cannot find messages written under a name that no longer
   exists. Fix: store a channel document with an id that does not depend on the
   name.
-- **No Content-Security-Policy yet.** A working policy has to allow the Firebase
-  origins, `wss:` and inline style attributes; shipping one untested would
-  break sign-in in production. The cheap headers are in place instead.
-  `index.html` carries one inline script — the theme boot, which has to run
-  before the bundle to avoid a flash of the wrong palette. When a policy does
-  land, that script is pinned by hash rather than allowed with
-  `'unsafe-inline'`:
-  `sha256-QJIpPsnh2WgROuuMGn0NbjNXON5waebILYoKtwh7qzE=`
-  (recompute it in the same commit as any edit to that script).
+- **CSP applies only on Vercel.** `vercel.json` pins the inline theme boot by
+  SHA-256 (`sha256-QJIpPsnh2WgROuuMGn0NbjNXON5waebILYoKtwh7qzE=`) and allows
+  the workers, Firebase, App Check and WebGPU flows the app uses. `connect-src`
+  allows HTTPS and WSS because students can configure their own HTTPS AI
+  provider; this is broader than a fixed provider allowlist. GitHub Pages does
+  not apply `vercel.json` headers, so its deployment still lacks response
+  security headers.
+- **Background reminders need Firebase setup.** The scheduled function uses
+  Cloud Messaging and requires the public Web Push VAPID key plus a Firebase
+  billing plan that supports Cloud Functions. Until deployed, the app still
+  shows reminders while open; only task and exam titles are sent in push
+  notifications.
 - **Importing the same export twice is refused.** `importAccountData` writes
   with `set()` and the ids from the file; against an existing document that is
   an update, and the rules keep `createdAt` immutable. Not a hole — a
@@ -182,8 +186,8 @@ Some protections cannot be set from the code. Do these once per project:
 
 Notes and the assistant use WebLLM. The model weights are fetched from
 `huggingface.co` and the WebGPU library from `raw.githubusercontent.com`; a
-future Content-Security-Policy must allow both in `connect-src`, and
-`worker-src 'self'`. No prompt, file or answer is sent anywhere — uploaded
+Content-Security-Policy allows both in `connect-src` and the local model
+worker through `worker-src`. No prompt, file or answer is sent anywhere — uploaded
 files are parsed in the browser (pdf.js, mammoth) and only a note the student
 saves is written to Firestore (max 60 000 characters, owner-only rules).
 Profile pictures are re-encoded through a canvas into a ≤ 40 KB JPEG data URL,

@@ -86,8 +86,28 @@ export function parseCards(reply) {
 
 export const QUIZ_LENGTH = 8;
 
-export function quizPrompt(language) {
-  return `You write a practice test for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","options":["A","B","C","D"],"answer":0,"why":"one-sentence explanation"}]. Make ${QUIZ_LENGTH} multiple-choice questions about the most important facts and ideas, each with 4 options and exactly one correct option; "answer" is the index of the correct option. Mix easy and harder questions. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
+export function adaptiveQuizDifficulty(attempts, subjectId) {
+  const recent = attempts
+    .filter((attempt) => attempt.subjectId === subjectId && attempt.total > 0)
+    .slice(0, 3);
+  if (!recent.length) return 'balanced';
+  const accuracy = recent.reduce((sum, attempt) => sum + attempt.score / attempt.total, 0) / recent.length;
+  if (accuracy < 0.55) return 'guided';
+  if (accuracy >= 0.85) return 'challenging';
+  return 'balanced';
+}
+
+export function quizPrompt(language, difficulty = 'balanced', focusQuestions = []) {
+  const level = ['guided', 'balanced', 'challenging'].includes(difficulty) ? difficulty : 'balanced';
+  const difficultyRule = level === 'guided'
+    ? 'Start with foundational questions and clear wording; build confidence before applying concepts.'
+    : level === 'challenging'
+      ? 'Use more application and comparison questions; avoid testing the same fact with simple recall.'
+      : 'Mix direct recall and application questions.';
+  const focus = focusQuestions.length
+    ? ` Give extra attention to these concepts from recent mistakes, while writing new questions: ${focusQuestions.slice(0, 5).map((question) => `"${String(question).slice(0, 160)}"`).join('; ')}.`
+    : '';
+  return `You write a practice test for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","options":["A","B","C","D"],"answer":0,"why":"one-sentence explanation"}]. Make ${QUIZ_LENGTH} multiple-choice questions about the most important facts and ideas, each with 4 options and exactly one correct option; "answer" is the index of the correct option. ${difficultyRule}${focus} Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
 }
 
 /** Questions with 2–6 options and a valid correct index; anything else is dropped. */

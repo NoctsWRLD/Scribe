@@ -49,6 +49,26 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// FCM notification payloads arrive as ordinary Web Push events.
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let payload;
+  try {
+    payload = event.data.json();
+  } catch {
+    return;
+  }
+  const notice = payload.notification;
+  if (!notice?.title) return;
+  const data = payload.data || {};
+  event.waitUntil(self.registration.showNotification(notice.title, {
+    body: notice.body || '',
+    icon: `${SCOPE}scribe-icon.png`,
+    tag: data.tag || undefined,
+    data: { path: data.path || 'dashboard' },
+  }));
+});
+
 // A tap on a reminder opens (or focuses) the app on the right page.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

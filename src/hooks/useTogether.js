@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs,
+  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs,
   onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebaseDb';
@@ -113,17 +113,25 @@ export function useClassItems(code) {
     );
   }, [currentUser, code]);
 
-  async function postItem(data) {
-    await addDoc(collection(db, 'classes', code, 'items'), {
-      ...data, authorUid: currentUser.uid, authorName: await publicName(currentUser.uid), createdAt: serverTimestamp(),
-    });
+  async function postItems(list) {
+    if (!code || !list.length) return;
+    const authorName = await publicName(currentUser.uid);
+    const batch = writeBatch(db);
+    for (const data of list) {
+      batch.set(doc(collection(db, 'classes', code, 'items')), {
+        ...data, authorUid: currentUser.uid, authorName, createdAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   }
+
+  async function postItem(data) { return postItems([data]); }
 
   async function deleteItem(id) {
     await deleteDoc(doc(db, 'classes', code, 'items', id));
   }
 
-  return { items: loadedFor === code ? items : [], loading: loadedFor !== code, error: loadedFor === code ? error : null, postItem, deleteItem };
+  return { items: loadedFor === code ? items : [], loading: loadedFor !== code, error: loadedFor === code ? error : null, postItem, postItems, deleteItem };
 }
 
 /* Dvoboj: { hostUid, title, questions, state, startedAt, players: { uid: { name, score, answered } }, createdAt } */

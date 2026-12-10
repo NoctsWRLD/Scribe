@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <LegalProse
         title="Pravilnik o zasebnosti"
         intro="Ta pravilnik pojasnjuje, katere podatke Scribe zbira, zakaj jih zbira in kakšne pravice imaš do njih."
-        updated="2. december 2026"
+        updated="19. marec 2026"
       >
         <h2>Upravljavec</h2>
         <OperatorDetails />
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           vpišeš, ter tvoj odgovor, ali si star 15 let ali več. Če se prijaviš z Googlom,
           od Googla dobimo ime in e-poštni naslov. V profil lahko dodaš šolo in sliko.
           Ko začneš uporabljati aplikacijo, shranjuješ predmete, naloge, preverjanja, ocene,
-          kartice, urnik, zapiske, zapise fokus sej in nastavitve videza.
+          kartice, urnik, zapiske, rezultate preizkusov z napakami, zapise fokus sej in nastavitve videza.
         </p>
         <p>
           Vsak račun dobi tudi svojo <strong>prijateljsko kodo</strong> — šest znakov, s
@@ -69,14 +69,16 @@ export default function PrivacyPage() {
         </p>
         <p>
           Za učni načrt AI dobi povzetek: imena predmetov, naslove in datume preverjanj in nalog,
-          koliko kartic znaš in povprečje ocen po predmetih. Besedila zapiskov ne dobi.
+          koliko kartic znaš, povprečje ocen ter zadnje rezultate preizkusov in vprašanja, pri katerih
+          si se zmotil. Besedila zapiskov ne dobi.
         </p>
 
         <h2>Razred in dvoboj</h2>
         <p>
-          V razredu člani vidijo ime razreda, imena drugih članov ter objavljene teste in naloge z
-          imenom avtorja. V dvoboju igralci vidijo tvoje ime in točke. Kdor ima kodo, lahko vidi ime
-          razreda oziroma dvoboja, zato kodo deli le s sošolci.
+          V razredu člani vidijo ime razreda, imena drugih članov, objavljene teste in naloge ter
+          kartice v učnih kompletih, ki jih kdo izrecno deli, z imenom avtorja. Besedilo zapiskov in
+          navedki kartic se v komplet ne vključijo. V dvoboju igralci vidijo tvoje ime in točke.
+          Kdor ima kodo, lahko vidi ime razreda oziroma dvoboja, zato kodo deli le s sošolci.
         </p>
         <p>
           Če koga omeniš v kanalu (@ime), sporočilo vidi tudi on v svojih obvestilih. V zasebnih
@@ -102,9 +104,9 @@ export default function PrivacyPage() {
 
         <h2>Kdo obdeluje tvoje podatke</h2>
         <p>
-          Podatke hrani Google Firebase (Firebase Authentication in Cloud Firestore), ponudnik
-          storitve v oblaku, ki ga uporablja ta aplikacija. Če izbereš Gemini, besedilo za AI
-          obdela Google (Firebase AI Logic). Več o ponudniku:{' '}
+          Podatke hrani Google Firebase (Firebase Authentication, Cloud Firestore, Cloud Functions
+          in Cloud Messaging), ponudnik storitve v oblaku, ki ga uporablja ta aplikacija. Če izbereš
+          Gemini, besedilo za AI obdela Google (Firebase AI Logic). Več o ponudniku:{' '}
           <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noreferrer" className={link}>
             firebase.google.com/support/privacy
           </a>.
@@ -122,15 +124,18 @@ export default function PrivacyPage() {
           Scribe ne uporablja analitičnih orodij tretjih oseb in ne postavlja tržnih piškotkov,
           zato posebnega soglasja za piškotke ne zahtevamo. Prijava uporablja shrambo
           brskalnika, ki jo postavi Firebase Authentication — brez nje se prijava ne more
-          ohraniti. Opomnike pred roki in testi pokaže tvoj brskalnik, le če to dovoliš.
+          ohraniti. Če dovoliš obvestila in je storitev push nastavljena, Firebase Cloud Messaging
+          pošlje naslov naloge ali preverjanja v brskalnik tudi, ko je Scribe zaprt; sicer se opomniki
+          pokažejo le med uporabo aplikacije.
         </p>
 
         <h2>Hramba in brisanje</h2>
         <p>
           Podatki ostanejo v tvojem računu, dokler jih ne izbrišeš. Predmete, naloge,
           preverjanja, ocene, kartice in zapiske izbrišeš v aplikaciji. Svoj račun izbrišeš v
-          Nastavitvah pod »Izbriši račun«: Scribe tedaj izbriše tvoje predmete, naloge,
-          preverjanja, ocene, kartice, urnik, zapiske, učni načrt, zapise fokusa, zahteve za
+          Nastavitvah pod »Izbriši račun«:           Scribe tedaj izbriše tvoje predmete, naloge,
+          preverjanja, ocene, kartice, urnik, zapiske, napake pri preizkusih, registrirane naprave za opomnike,
+          učni načrt, zapise fokusa, zahteve za
           prijateljstvo, tvoja sporočila v klepetu, tvoje objave v razredih, razrede, ki si jih
           ustvaril, in tvoje dvoboje, iz drugih razredov te odstrani, nato odstrani tvoj račun.
           Tega ni mogoče razveljaviti. Dvoboj izbriše gostitelj, ko ga konča.

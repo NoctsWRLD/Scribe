@@ -373,7 +373,7 @@ export default function NotesPage() {
         )}
       </Modal>
 
-      <QuizModal isOpen={Boolean(quizNote)} onClose={() => setQuizNote(null)} title={quizNote?.title} source={quizNote?.content || ''} subjectId={quizNote?.subjectId} />
+      <QuizModal isOpen={Boolean(quizNote)} onClose={() => setQuizNote(null)} title={quizNote?.title} source={quizNote?.content || ''} subjectId={quizNote?.subjectId} noteId={quizNote?.id} />
     </div>
   );
 }

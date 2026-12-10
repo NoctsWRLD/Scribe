@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
-import { useExams, useFlashcards, useGrades, usePlan } from '../hooks/useStudy';
+import { useExams, useFlashcards, useGrades, usePlan, useQuizAttempts } from '../hooks/useStudy';
 import ModelPicker, { useLocalModel } from '../components/ModelPicker';
 import Select from '../components/Select';
 import Skeleton from '../components/Skeleton';
@@ -30,6 +30,7 @@ export default function PlanPage() {
   const { exams } = useExams();
   const { cards } = useFlashcards();
   const { grades } = useGrades();
+  const { attempts: quizAttempts } = useQuizAttempts();
   const { plan, loading, savePlan, toggleItem } = usePlan();
   const model = useLocalModel();
   const [minutes, setMinutes] = useState(null);
@@ -48,7 +49,7 @@ export default function PlanPage() {
     setFailed(null);
     try {
       await model.ensure();
-      const context = planContext({ today, subjects, exams, tasks, cards, grades, timetable: normalizeTimetable(userProfile?.timetable), leftover });
+      const context = planContext({ today, subjects, exams, tasks, cards, grades, quizAttempts, timetable: normalizeTimetable(userProfile?.timetable), leftover });
       const reply = await ask(model.modelId, [
         { role: 'system', content: planPrompt(localeMeta.label, minutesPerDay) },
         { role: 'user', content: context },

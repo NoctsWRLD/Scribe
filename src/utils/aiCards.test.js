@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardsPrompt, MAX_AI_CARDS, parseCards, parseQuiz, validateGeneratedCards } from './aiCards';
+import { adaptiveQuizDifficulty, cardsPrompt, MAX_AI_CARDS, parseCards, parseQuiz, quizPrompt, validateGeneratedCards } from './aiCards';
 
 describe('parseCards', () => {
   it('reads a JSON array wrapped in prose and code fences', () => {
@@ -30,6 +30,22 @@ describe('parseQuiz', () => {
     const reply = 'Here:\n```json\n[{"q":"2+2?","options":["3","4"],"answer":1,"why":"Basic."},{"q":"Bad","options":["a"],"answer":0},{"q":"Out","options":["a","b"],"answer":5}]\n```';
     expect(parseQuiz(reply)).toEqual([{ question: '2+2?', options: ['3', '4'], answer: 1, why: 'Basic.' }]);
     expect(parseQuiz('no json')).toEqual([]);
+  });
+});
+
+describe('adaptive quiz practice', () => {
+  it('uses recent accuracy to choose a level and targets recent mistakes', () => {
+    expect(adaptiveQuizDifficulty([], 'biology')).toBe('balanced');
+    expect(adaptiveQuizDifficulty([
+      { subjectId: 'biology', score: 2, total: 8 },
+      { subjectId: 'biology', score: 4, total: 8 },
+      { subjectId: 'math', score: 0, total: 8 },
+    ], 'biology')).toBe('guided');
+    expect(adaptiveQuizDifficulty([
+      { subjectId: 'biology', score: 8, total: 8 },
+    ], 'biology')).toBe('challenging');
+    expect(quizPrompt('English', 'guided', ['What is photosynthesis?']))
+      .toContain('Give extra attention to these concepts from recent mistakes');
   });
 });
 

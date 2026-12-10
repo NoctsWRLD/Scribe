@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useExams, useFlashcards, useGrades, useNotes } from '../hooks/useStudy';
+import { useExams, useFlashcards, useGrades, useNotes, useQuizAttempts } from '../hooks/useStudy';
 import { useSubjects, useTasks } from '../hooks/useFirestore';
 import QuizModal from '../components/QuizModal';
 import EmptyState from '../components/EmptyState';
@@ -23,14 +23,15 @@ export default function ExamReadinessPage() {
   const { tasks, loading: tasksLoading, error: tasksError } = useTasks();
   const { grades, loading: gradesLoading, error: gradesError } = useGrades();
   const { notes, loading: notesLoading, error: notesError } = useNotes();
+  const { attempts, loading: quizLoading, error: quizError } = useQuizAttempts();
   const [quizOpen, setQuizOpen] = useState(false);
   const today = getSlovenianDateKey();
   const exam = exams.find((item) => item.id === examId);
   const subject = subjects.find((item) => item.id === exam?.subjectId);
   const overview = examReadinessDetails({ exam, cards, tasks, grades, today });
   const examNotes = notes.filter((note) => note.subjectId === exam?.subjectId);
-  const loading = examsLoading || subjectsLoading || cardsLoading || tasksLoading || gradesLoading || notesLoading;
-  const error = examsError || subjectsError || cardsError || tasksError || gradesError || notesError;
+  const loading = examsLoading || subjectsLoading || cardsLoading || tasksLoading || gradesLoading || notesLoading || quizLoading;
+  const error = examsError || subjectsError || cardsError || tasksError || gradesError || notesError || quizError;
   const focusMinutes = normalizePreferences(userProfile?.preferences).focusMinutes;
 
   if (error) return <ErrorState message={error} />;
@@ -78,6 +79,10 @@ export default function ExamReadinessPage() {
         : '/notes';
   const readiness = overview.readiness;
   const source = examNotes.map((note) => `${note.title}\n${note.content || ''}`).join('\n\n');
+  const recentMistakes = attempts
+    .filter((attempt) => attempt.subjectId === exam.subjectId)
+    .flatMap((attempt) => attempt.missed.map((mistake) => ({ ...mistake, attemptTitle: attempt.title })))
+    .slice(0, 5);
 
   return (
     <div className="space-y-8">
@@ -167,6 +172,22 @@ export default function ExamReadinessPage() {
           </ul>
         ) : (
           <p className="border-t border-rp-line py-3 text-body text-rp-muted">{t('Ni še ocen za ta predmet.')}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="mistakes-title">
+        <h2 id="mistakes-title" className="mb-2 text-subtitle text-rp-text">{t('Napake pri preizkusih')}</h2>
+        {recentMistakes.length ? (
+          <ul className="ledger">
+            {recentMistakes.map((mistake, index) => (
+              <li key={`${mistake.attemptTitle}-${index}`} className="ledger-row py-3">
+                <p className="text-body text-rp-text">{mistake.question}</p>
+                <p className="mt-1 text-small text-rp-muted">{t('Pravilni odgovor: {answer}', { answer: mistake.answer })}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="border-t border-rp-line py-3 text-body text-rp-muted">{t('Ni shranjenih napak pri preizkusih.')}</p>
         )}
       </section>
 

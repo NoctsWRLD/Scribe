@@ -2,16 +2,16 @@ import { useState } from 'react';
 import Modal from './Modal';
 import ModelPicker, { useLocalModel } from './ModelPicker';
 import { aiError, ask } from '../services/aiProviders';
-import { QUIZ_LENGTH, parseQuiz, quizPrompt } from '../utils/aiCards';
+import { adaptiveQuizDifficulty, QUIZ_LENGTH, parseQuiz, quizPrompt } from '../utils/aiCards';
 import { useI18n } from '../i18n';
-import { useFlashcards } from '../hooks/useStudy';
+import { useFlashcards, useQuizAttempts } from '../hooks/useStudy';
 import { useSubjects } from '../hooks/useFirestore';
 
 /**
  * Preizkusi se: the AI writes a short multiple-choice test from the student's
  * notes; each answer shows right or wrong with a one-line explanation.
  */
-export default function QuizModal({ isOpen, onClose, title, source, subjectId }) {
+export default function QuizModal({ isOpen, onClose, title, source, subjectId, noteId = '' }) {
   const { t, localeMeta } = useI18n();
   const model = useLocalModel();
   const [questions, setQuestions] = useState(null);
@@ -21,7 +21,9 @@ export default function QuizModal({ isOpen, onClose, title, source, subjectId })
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(null);
   const [missed, setMissed] = useState([]);
+  const [savingAttempt, setSavingAttempt] = useState(false);
   const { addCards } = useFlashcards();
+  const { attempts, addQuizAttempt } = useQuizAttempts();
   const { subjects } = useSubjects();
 
   function close() {
@@ -36,8 +38,10 @@ export default function QuizModal({ isOpen, onClose, title, source, subjectId })
     setFailed(null);
     try {
       await model.ensure();
+      const recent = attempts.filter((attempt) => attempt.subjectId === subjectId).slice(0, 3);
+      const focus = recent.flatMap((attempt) => attempt.missed || []).map((mistake) => mistake.question);
       const reply = await ask(model.modelId, [
-        { role: 'system', content: quizPrompt(localeMeta.label) },
+        { role: 'system', content: quizPrompt(localeMeta.label, adaptiveQuizDifficulty(attempts, subjectId), focus) },
         { role: 'user', content: `Notes "${title}":\n\n${source.slice(0, model.noteContext)}` },
       ], { maxTokens: 4096 });
       const list = parseQuiz(reply);
@@ -62,7 +66,28 @@ export default function QuizModal({ isOpen, onClose, title, source, subjectId })
     if (picked !== null) return;
     setPicked(option);
     if (option === questions[index].answer) setScore((value) => value + 1);
-    else setMissed((previous) => [...previous, questions[index]]);
+    else setMissed((previous) => [...previous, { ...questions[index], selected: option }]);
+  }
+
+  async function nextQuestion() {
+    if (index + 1 === questions.length) {
+      setSavingAttempt(true);
+      await addQuizAttempt({
+        title: String(title || '').slice(0, 120),
+        subjectId: subjectId || '',
+        noteId: noteId || '',
+        score,
+        total: questions.length,
+        missed: missed.map((item) => ({
+          question: item.question,
+          answer: item.options[item.answer],
+          chosen: item.options[item.selected],
+        })),
+      });
+      setSavingAttempt(false);
+    }
+    setIndex(index + 1);
+    setPicked(null);
   }
 
   async function saveMissedCards() {
@@ -103,7 +128,7 @@ export default function QuizModal({ isOpen, onClose, title, source, subjectId })
           <button type="button" onClick={close} className="btn btn-primary">{t('Zapri')}</button>
         </>
       ) : (
-        <button type="button" onClick={() => { setIndex(index + 1); setPicked(null); }} disabled={picked === null} className="btn btn-primary">
+        <button type="button" onClick={nextQuestion} disabled={picked === null || savingAttempt} className="btn btn-primary">
           {index + 1 < questions.length ? t('Naprej') : t('Rezultat')}
         </button>
       )}

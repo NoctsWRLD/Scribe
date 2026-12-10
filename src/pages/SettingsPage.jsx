@@ -16,7 +16,7 @@ import { ACCENTS, TEXT_SIZES, THEMES } from '../utils/themes';
 import Avatar from '../components/Avatar';
 import AvatarEditor from '../components/AvatarEditor';
 import { makeAvatar } from '../utils/avatar';
-import { useGrades, useNotes } from '../hooks/useStudy';
+import { useGrades, useNotes, useQuizAttempts } from '../hooks/useStudy';
 import { formatDate, getSlovenianDateKey } from '../utils/dates';
 import {
   DEFAULT_PREFERENCES,
@@ -27,6 +27,7 @@ import {
 } from '../utils/preferences';
 import { authErrorMessage } from '../utils/authErrors';
 import { schoolChatId, subjectChatId } from '../utils/chatChannels';
+import { disableServerReminders, registerServerReminders, updateServerReminderOptions } from '../services/pushReminders';
 import { MIN_PASSWORD_LENGTH, validatePassword } from '../utils/password';
 import { useI18n } from '../i18n';
 
@@ -81,6 +82,7 @@ export default function SettingsPage() {
   const { openTour } = useTour();
   const { notes } = useNotes();
   const { grades } = useGrades();
+  const { attempts: quizAttempts } = useQuizAttempts();
   const { subjects } = useSubjects();
   const { tasks } = useTasks();
   const { exams } = useExams();
@@ -191,14 +193,40 @@ export default function SettingsPage() {
   }
 
   async function handleReminders(next) {
-    if (!next) { setReminders(false); return; }
+    if (!next) {
+      try {
+        await disableServerReminders(currentUser.uid);
+        setReminders(false);
+        setPreferenceNote(good(t('Opomniki so izklopljeni.')));
+      } catch (error) {
+        console.error('Push reminders could not be disabled:', error);
+        setPreferenceNote(bad(t('Opomnikov ni bilo mogoče izklopiti. Poskusi znova.')));
+      }
+      return;
+    }
     if (typeof Notification === 'undefined') {
       setPreferenceNote(bad(t('Ta brskalnik ne podpira obvestil.')));
       return;
     }
     const permission = await Notification.requestPermission();
-    if (permission === 'granted') setReminders(true);
-    else setPreferenceNote(bad(t('Obvestila so v brskalniku izklopljena. Dovoli jih v nastavitvah strani.')));
+    if (permission !== 'granted') {
+      setPreferenceNote(bad(t('Obvestila so v brskalniku izklopljena. Dovoli jih v nastavitvah strani.')));
+      return;
+    }
+    setReminders(true);
+    try {
+      const serverEnabled = await registerServerReminders(
+        currentUser.uid,
+        preferences.deadlineWarningDays,
+        userProfile?.locale || 'sl',
+      );
+      setPreferenceNote(good(t(serverEnabled
+        ? 'Naprava je registrirana za strežniške opomnike.'
+        : 'Opomniki delujejo, ko je Scribe odprt. Za obvestila ob zaprti aplikaciji mora biti nastavljena storitev push.')));
+    } catch (error) {
+      console.error('Push reminders could not be enabled:', error);
+      setPreferenceNote(bad(t('Opomniki delujejo le, ko je Scribe odprt; push ni bilo mogoče nastaviti.')));
+    }
   }
 
   async function handleEmailChange(event) {
@@ -255,6 +283,15 @@ export default function SettingsPage() {
     setPreferenceNote(null);
     try {
       await updatePreferences(preferences);
+      if (reminders) {
+        try {
+          await updateServerReminderOptions(currentUser.uid, preferences.deadlineWarningDays, userProfile?.locale || 'sl');
+        } catch (error) {
+          console.error('Push reminder options could not be updated:', error);
+          setPreferenceNote(bad(t('Nastavitve so shranjene, opomnikov pa ni bilo mogoče posodobiti.')));
+          return;
+        }
+      }
       setPreferenceNote(good(t('Nastavitve so shranjene.')));
     } catch (error) {
       console.error('Shranjevanje nastavitev ni uspelo:', error);
@@ -277,6 +314,7 @@ export default function SettingsPage() {
         sessions,
         notes,
         grades,
+        quizAttempts,
       });
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -536,7 +574,7 @@ export default function SettingsPage() {
           <Toggle
             id="pref-reminders"
             title={t('Obvestila v brskalniku')}
-            description={t('Omembe, zasebna sporočila, roki nalog in preverjanja (toliko dni prej, kot je izbrano pri »Opozori na rok«). Delujejo, ko je Scribe odprt ali nameščen.')}
+            description={t('Omembe, zasebna sporočila, roki nalog in preverjanja. Strežniške opomnike omogoči v nastavitvah Firebase.')}
             checked={reminders}
             onChange={handleReminders}
           />

@@ -194,6 +194,32 @@ export function useGrades() {
   return { grades, loading, error, addGrade, deleteGrade };
 }
 
+/* Quiz history: { subjectId, noteId, title, score, total, missed, uid, createdAt } */
+export function useQuizAttempts() {
+  const { currentUser } = useAuth();
+  const { items, loading, error } = useUserCollection('quizAttempts');
+  const attempts = useMemo(
+    () => [...items].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)),
+    [items],
+  );
+
+  async function addQuizAttempt(data) {
+    try {
+      await addDoc(collection(db, 'quizAttempts'), {
+        ...data,
+        uid: currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
+      return true;
+    } catch (err) {
+      reportWriteError('Saving quiz result', err);
+      return false;
+    }
+  }
+
+  return { attempts, loading, error, addQuizAttempt };
+}
+
 /* Učni načrt: plans/{uid} = { uid, days: [{ date, items: [{ subject, kind, minutes, text, done }] }], minutesPerDay, updatedAt } */
 export function usePlan() {
   const { currentUser } = useAuth();

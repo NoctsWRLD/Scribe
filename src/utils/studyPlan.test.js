@@ -30,10 +30,11 @@ describe('planContext', () => {
       tasks: [{ subjectId: 's1', title: 'DN', dueDate: '2026-12-04', completed: false }],
       cards: [{ subjectId: 's1', known: true, due: '2026-12-10' }, { subjectId: 's1', known: false }],
       grades: [{ subjectId: 's1', value: 4 }],
+      quizAttempts: [{ subjectId: 's1', score: 4, total: 8, missed: [{ question: 'What is ATP?' }] }],
       timetable: { cells: { '4-2': 's1' } },
     });
     expect(text).toContain('Today is 2026-12-03 (Thursday).');
-    expect(text).toContain('- Biologija: test "Test" on 2026-12-05; homework "DN" due 2026-12-04; 2 flashcards, 50% known, 1 due for review; grade average 4.00');
+    expect(text).toContain('- Biologija: test "Test" on 2026-12-05; homework "DN" due 2026-12-04; 2 flashcards, 50% known, 1 due for review; 1 recent practice tests, 50% average, 1 missed concepts to revisit; grade average 4.00');
     expect(text).toContain('- 2026-12-04: Biologija');
   });
 });

@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
 import { useFlashcards, useNotes } from '../hooks/useStudy';
 import NoteCardsModal from '../components/NoteCardsModal';
+import StudyPackModal from '../components/StudyPackModal';
 import FlashcardModal from '../components/FlashcardModal';
 import Skeleton from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -122,6 +123,7 @@ export default function FlashcardsPage() {
   const [startedFrom, setStartedFrom] = useState(null);
   const [cardFilter, setCardFilter] = useState('all');
   const [deckNote, setDeckNote] = useState(null);
+  const [sharePackOpen, setSharePackOpen] = useState(false);
   const deckImportRef = useRef(null);
   const today = getSlovenianDateKey();
   const due = useMemo(() => dueCards(cards, today), [cards, today]);
@@ -307,6 +309,7 @@ export default function FlashcardsPage() {
                     <button type="button" onClick={() => exportDeck('json')} className="btn btn-link justify-start">{t('Izvozi JSON')}</button>
                     <button type="button" onClick={() => exportDeck('csv')} className="btn btn-link justify-start">{t('Izvozi CSV')}</button>
                     <button type="button" onClick={shareDeck} className="btn btn-link justify-start">{t('Deli')}</button>
+                    <button type="button" onClick={() => setSharePackOpen(true)} className="btn btn-link justify-start">{t('Deli z razredom')}</button>
                     <button type="button" onClick={() => deckImportRef.current?.click()} className="btn btn-link justify-start">{t('Uvozi')}</button>
                   </div>
                 </details>
@@ -480,6 +483,7 @@ export default function FlashcardsPage() {
         card={editCard}
         defaultSubjectId={lastSubjectId}
       />
+      {sharePackOpen && <StudyPackModal cards={cards} subjects={subjects} onClose={() => setSharePackOpen(false)} />}
     </div>
   );
 }

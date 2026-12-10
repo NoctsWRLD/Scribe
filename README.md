@@ -10,6 +10,8 @@ Scribe je spletni učni planer za zapiske, kartice, preverjanja in vsakodnevno u
 *   **Zapiski iz datotek**: Naloži PDF ali Word (.docx); AI iz besedila naredi učne zapiske. Datoteka ostane v brskalniku.
 *   **Kartice iz zapiskov**: AI pripravi kartice z navedki iz izbranega zapiska; pred shranjevanjem jih lahko pregledaš in urediš.
 *   **Priprava na preverjanje**: Pregled šibkih in zapadlih kartic, odprtih nalog ter nedavnih ocen za predmet.
+*   **Prilagojeni preizkusi**: Težavnost se prilagodi nedavnim rezultatom; zgrešeni pojmi se shranijo in vplivajo na naslednji učni načrt.
+*   **Kompleti za razred**: Deli kartice s člani razreda; zapiski in navedki ostanejo zasebni.
 *   **Asistent**: Brezplačen klepetalnik. Privzeto odgovarja Gemini prek Firebase AI Logic; lahko vpišeš svoj API ključ ali izbereš majhen model na napravi (Gemma 3 1B, Qwen 3 0.6B/1.7B) prek WebLLM in WebGPU.
 *   **Nadzorna plošča (Dashboard)**: Hiter in celovit pregled trenutnih aktivnosti, prihajajočih obveznosti ter statistike učenja.
 *   **Upravljanje predmetov (Subjects)**: Dodajanje in urejanje učnih predmetov za lažjo organizacijo gradiv in posameznih nalog.
@@ -17,7 +19,7 @@ Scribe je spletni učni planer za zapiske, kartice, preverjanja in vsakodnevno u
 *   **Učni pregled**: Sledenje napredku po predmetih, rokih in opravljenih nalogah ter Pomodoro časovnik in učni namigi.
 *   **Nastavitve**: Svetla in temna tema, barva poudarka, velikost besedila, profilna slika, opomniki, dostopnost ter izvoz podatkov.
 *   **Urnik (Schedule)**: Teden z nalogami, testi in dogodki ter šolski urnik po urah, ki ga uredi vsak sam.
-*   **Namestljiva aplikacija (PWA)**: Scribe se namesti na telefon in pokaže opomnike pred roki in testi.
+*   **Namestljiva aplikacija (PWA)**: Opomniki za roke delujejo tudi v ozadju, ko sta Firebase Cloud Messaging in Functions nastavljena.
 *   **Klepet (Chat)**: Vgrajen sistem za pošiljanje sporočil med prijatelji v realnem času.
 *   **Prijatelji (Friends)**: Dodajanje in upravljanje seznama prijateljev in sošolcev za lažje skupinsko učenje ter komunikacijo.
 *   **Uporabniški profil (Profile)**: Urejanje osebnih nastavitev profila in personalizacija izkušnje prek animiranega menija računa.
@@ -73,12 +75,14 @@ Ključne datoteke so organizirane znotraj `src` mape, in sicer:
 
     Za zapiske in asistenta privzeto skrbi Gemini. V Firebase konzoli odpri **AI Logic** in vključi Gemini Developer API (brezplačna raven). Firebase od 2. novembra 2026 za AI Logic zahteva App Check: v **App Check** registriraj spletno aplikacijo z reCAPTCHA Enterprise in v `.env.local` vpiši `VITE_RECAPTCHA_SITE_KEY`.
 
+    Za strežniške opomnike v Firebase konzoli odpri **Cloud Messaging → Web Push certificates**, ustvari VAPID ključ in ga nastavi kot `VITE_FIREBASE_VAPID_KEY`. Scheduled Cloud Functions potrebujejo načrt Blaze; brez njega aplikacija še vedno prikaže opomnike, ko je odprta. Za GitHub Pages dodaj VAPID ključ med repository variables.
+
 4.  **Namestite Firestore varnostna pravila pred prvo uporabo podatkov:**
     Namesti Firebase CLI, se prijavi in izberi svoj Firebase projekt. Nato iz mape aplikacije objavi pravila iz `firestore.rules`:
     ```bash
     firebase login
     firebase use --add
-    firebase deploy --only firestore:rules
+    firebase deploy --only firestore:rules,firestore:indexes,functions
     ```
     Pravila ločijo zasebne uporabniške podatke od javnih profilov in omejujejo branje ter spreminjanje nalog, predmetov in sporočil na prijavljenega lastnika oziroma udeleženca klepeta.
 
@@ -103,6 +107,7 @@ V datoteki `package.json` so na voljo naslednji ukazi za upravljanje s projektom
 ## Varnostne opombe
 
 * Preden uporabljaš aplikacijo z resničnimi uporabniki, objavi `firestore.rules` v Firebase projektu. Lokalna datoteka sama po sebi še ne spremeni pravil, ki so že nameščena v oblaku.
+* Pravila za `quizAttempts`, `pushTokens` in razredne komplete so zasebna oziroma omejena na člane; vedno objavi nova Firestore pravila skupaj s spremembo odjemalca.
 * E-poštni naslovi ostanejo v zasebni zbirki `users`; iskanje prijateljev bere samo `publicProfiles`.
 * Firebase Web API ključ je v brskalniku viden. Omeji ga na Firebase API-je in pravilno domeno v Google Cloud Console; dostop do podatkov uveljavljajo Firestore pravila.
 * Sporočila v kanalih `general`, `subject_*` in `school_*` so vidna vsem prijavljenim uporabnikom. Zasebni klepeti so omejeni na UID-ja, zapisana v ID-ju klepeta.
@@ -115,5 +120,5 @@ Opravljen je bil statični pregled prijave, odjemalske kode, pravil Firestore, k
 * Kanali `general`, `subject_*` in `school_*` so po trenutnih pravilih skupni vsem prijavljenim uporabnikom. V njih ne shranjuj zasebnih šolskih ali osebnih podatkov. Če mora biti `school_*` omejen na uporabnike iste šole, je treba preverjanje dodati v Firestore pravila.
 * Sporočila in prošnje za prijateljstvo nimajo strežniške omejitve pogostosti; prijavljen uporabnik jih lahko pošilja večkrat. Za produkcijsko uporabo je treba razmisliti o Firebase App Check in strežniški omejitvi zlorab.
 * Pravila za priponke sprejmejo poljubne povezave HTTPS. Z njimi ravnaj kot z zunanjimi, nezaupanja vrednimi povezavami.
-*   `vercel.json` nastavlja osnovne varnostne HTTP-glave, vključno z zaščito pred vdelavo strani; Content Security Policy še ni nastavljen.
-* `npm run lint` in `npm run build` sta uspela. `npm audit --offline` ni vrnil znanih ranljivosti v lokalno dostopnih podatkih; najnovejše zbirke zaradi nedosegljivega omrežja ni bilo mogoče preveriti. Firebase Emulator ni bil na voljo, zato pravila niso bila dinamično preizkušena z ločenimi računi.
+* `vercel.json` nastavlja Content Security Policy in varnostne HTTP-glave; GitHub Pages ne podpira teh Vercel glav.
+* `npm test`, `npm run lint`, `npm run build` in `npm run rules:check` preverjajo kodo, build in Firestore pravila. Funkcije za opomnike zahtevajo produkcijski Firebase projekt z omogočenim obračunavanjem in VAPID ključem.
