@@ -109,9 +109,8 @@ These are decisions, not oversights. Each one names the fix if it ever bites.
   SHA-256 (`sha256-QJIpPsnh2WgROuuMGn0NbjNXON5waebILYoKtwh7qzE=`) and allows
   the workers, Firebase, App Check and WebGPU flows the app uses. `connect-src`
   allows HTTPS and WSS because students can configure their own HTTPS AI
-  provider; this is broader than a fixed provider allowlist. GitHub Pages does
-  not apply `vercel.json` headers, so its deployment still lacks response
-  security headers.
+  provider; this is broader than a fixed provider allowlist. The production
+  deployment uses Vercel, where these headers are applied.
 - **Background reminders need Firebase setup.** The scheduled function uses
   Cloud Messaging and requires the public Web Push VAPID key plus a Firebase
   billing plan that supports Cloud Functions. Until deployed, the app still
@@ -172,9 +171,9 @@ Some protections cannot be set from the code. Do these once per project:
 2. **Google sign-in** — Authentication → Sign-in method → Google → Enable. Add
    the production domains under Authentication → Settings → Authorized domains.
 3. **App Check** — App Check → register the web app with reCAPTCHA
-   Enterprise, put the site key in `VITE_RECAPTCHA_SITE_KEY` (repository
-   variable for the GitHub Pages build, project env for Vercel), deploy, watch
-   the metrics for a few days, then *Enforce* for Authentication and Firestore.
+   Enterprise, put the site key in `VITE_RECAPTCHA_SITE_KEY` in Vercel's
+   project environment, deploy, watch the metrics for a few days, then
+   *Enforce* for Authentication and Firestore.
 4. **Sign-up rate limit** — Authentication → Settings → User actions: keep
    "Enable create (sign-up)" on, and in Google Cloud console → Identity Platform
    → Quotas lower "new account creations per IP per hour" (default 100).

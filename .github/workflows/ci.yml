@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: CI
 
 on:
   push:
@@ -7,11 +7,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: ci
   cancel-in-progress: true
 
 jobs:
@@ -41,16 +39,9 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      # Must run before the build: base_path is '/' for a user/org site and
-      # '/SmartStudy/' for a project site, so the repo name is never hardcoded.
-      - uses: actions/configure-pages@v5
-        id: pages
       - run: npm ci
       - run: npm run build
         env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          # VITE_ variables are public by design (they ship in the client
-          # bundle), so they live in repository variables, not secrets.
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
@@ -59,16 +50,3 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
           VITE_RECAPTCHA_SITE_KEY: ${{ vars.VITE_RECAPTCHA_SITE_KEY }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

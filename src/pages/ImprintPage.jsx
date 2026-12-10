@@ -30,7 +30,7 @@ export default function ImprintPage() {
 
         <h2>Gostovanje</h2>
         <p>
-          Spletno mesto gostujeta Vercel in GitHub Pages. Podatke računov hrani Google Firebase.
+          Spletno mesto gostuje na Vercelu. Podatke računov hrani Google Firebase.
         </p>
 
         <h2>Pravo</h2>

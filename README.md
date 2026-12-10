@@ -75,14 +75,14 @@ Ključne datoteke so organizirane znotraj `src` mape, in sicer:
 
     Za zapiske in asistenta privzeto skrbi Gemini. V Firebase konzoli odpri **AI Logic** in vključi Gemini Developer API (brezplačna raven). Firebase od 2. novembra 2026 za AI Logic zahteva App Check: v **App Check** registriraj spletno aplikacijo z reCAPTCHA Enterprise in v `.env.local` vpiši `VITE_RECAPTCHA_SITE_KEY`.
 
-    Za strežniške opomnike v Firebase konzoli odpri **Cloud Messaging → Web Push certificates**, ustvari VAPID ključ in ga nastavi kot `VITE_FIREBASE_VAPID_KEY`. Scheduled Cloud Functions potrebujejo načrt Blaze; brez njega aplikacija še vedno prikaže opomnike, ko je odprta. Za GitHub Pages dodaj VAPID ključ med repository variables.
+    Strežniški opomniki v Firebase konzoli uporabljajo **Cloud Messaging → Web Push certificates** in zahtevajo VAPID ključ v `VITE_FIREBASE_VAPID_KEY`. Načrtovane Cloud Functions zahtevajo Firebase Blaze; brez njega so na voljo le opomniki, ko je aplikacija odprta. Če uporabljaš Vercel, dodaj ključ v okoljske spremenljivke projekta. Za uporabo brez plačljivega načrta funkcij ne uvajaj in ključa VAPID ne nastavljaj.
 
 4.  **Namestite Firestore varnostna pravila pred prvo uporabo podatkov:**
     Namesti Firebase CLI, se prijavi in izberi svoj Firebase projekt. Nato iz mape aplikacije objavi pravila iz `firestore.rules`:
     ```bash
     firebase login
     firebase use --add
-    firebase deploy --only firestore:rules,firestore:indexes,functions
+    firebase deploy --only firestore:rules,firestore:indexes
     ```
     Pravila ločijo zasebne uporabniške podatke od javnih profilov in omejujejo branje ter spreminjanje nalog, predmetov in sporočil na prijavljenega lastnika oziroma udeleženca klepeta.
 
@@ -120,5 +120,5 @@ Opravljen je bil statični pregled prijave, odjemalske kode, pravil Firestore, k
 * Kanali `general`, `subject_*` in `school_*` so po trenutnih pravilih skupni vsem prijavljenim uporabnikom. V njih ne shranjuj zasebnih šolskih ali osebnih podatkov. Če mora biti `school_*` omejen na uporabnike iste šole, je treba preverjanje dodati v Firestore pravila.
 * Sporočila in prošnje za prijateljstvo nimajo strežniške omejitve pogostosti; prijavljen uporabnik jih lahko pošilja večkrat. Za produkcijsko uporabo je treba razmisliti o Firebase App Check in strežniški omejitvi zlorab.
 * Pravila za priponke sprejmejo poljubne povezave HTTPS. Z njimi ravnaj kot z zunanjimi, nezaupanja vrednimi povezavami.
-* `vercel.json` nastavlja Content Security Policy in varnostne HTTP-glave; GitHub Pages ne podpira teh Vercel glav.
+* Produkcijska aplikacija gostuje na Vercelu; `vercel.json` nastavlja Content Security Policy in varnostne HTTP-glave.
 * `npm test`, `npm run lint`, `npm run build` in `npm run rules:check` preverjajo kodo, build in Firestore pravila. Funkcije za opomnike zahtevajo produkcijski Firebase projekt z omogočenim obračunavanjem in VAPID ključem.
