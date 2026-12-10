@@ -6,8 +6,6 @@ import { ImageIcon, SendIcon, SparkIcon, XIcon } from '../components/icons';
 import { aiError, ask, visionChoice } from '../services/aiProviders';
 import { readImage } from '../utils/extractText';
 import { useI18n } from '../i18n';
-import { useFlashcards } from '../hooks/useStudy';
-import { useSubjects } from '../hooks/useFirestore';
 
 // On-device models have a 2k-token window: keep the last few turns.
 const HISTORY = 6;
@@ -28,8 +26,6 @@ function AiAvatar({ size = 'h-9 w-9' }) {
 export default function AssistantPage() {
   const { t, localeMeta } = useI18n();
   const { notes } = useNotes();
-  const { addCard } = useFlashcards();
-  const { subjects } = useSubjects();
   const model = useLocalModel();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -41,20 +37,6 @@ export default function AssistantPage() {
   const endRef = useRef(null);
   const imageRef = useRef(null);
   const note = notes.find((item) => item.id === noteId);
-
-  async function saveAnswerAsCard(index) {
-    const question = [...messages].slice(0, index).reverse().find((message) => message.role === 'user');
-    const answer = messages[index]?.content;
-    const subjectId = note?.subjectId || subjects[0]?.id;
-    if (!question || !answer || !subjectId) return;
-    await addCard({
-      subjectId,
-      noteId: note?.id || '',
-      front: question.content.slice(0, 500),
-      back: answer.slice(0, 1000),
-      kind: 'assistant',
-    });
-  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -161,11 +143,6 @@ export default function AssistantPage() {
                 <p className="whitespace-pre-wrap break-words rounded-lg rounded-bl-xs bg-rp-raised px-3.5 py-2 text-body text-rp-text">
                   {message.content || <span className="text-rp-muted">{t('Razmišljam …')}</span>}
                 </p>
-                {message.content && index === messages.length - 1 && (
-                  <button type="button" onClick={() => saveAnswerAsCard(index)} className="link-signal mt-2 text-small">
-                    {t('Shrani odgovor kot kartico')}
-                  </button>
-                )}
               </div>
             </li>
           )))}

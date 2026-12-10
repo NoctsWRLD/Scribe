@@ -5,6 +5,7 @@ import { useSubjects } from '../hooks/useFirestore';
 import { useFlashcards, useNotes } from '../hooks/useStudy';
 import NoteCardsModal from '../components/NoteCardsModal';
 import FlashcardModal from '../components/FlashcardModal';
+import { useLocalModel } from '../components/ModelPicker';
 import Skeleton from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import ErrorState from '../components/ErrorState';
@@ -16,6 +17,8 @@ import { checkAnswer, dueCards, nextReview } from '../utils/review';
 import { getSlovenianDateKey } from '../utils/dates';
 import { useI18n } from '../i18n';
 import { cardCsv, parseSharedCards } from '../utils/cardShare';
+import { hintPrompt } from '../utils/aiCards';
+import { aiError, ask } from '../services/aiProviders';
 
 function shuffle(list) {
   const array = [...list];
@@ -102,7 +105,8 @@ function FolderRow({ open, onToggle, icon, title, meta, cardCount, onStudy, onDe
 
 export default function FlashcardsPage() {
   const navigate = useNavigate();
-  const { t, tn } = useI18n();
+  const { t, tn, localeMeta } = useI18n();
+  const model = useLocalModel();
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
   const { cards, loading, error, addCard, addCards, updateCard, deleteCard, deleteCards } = useFlashcards();
   const { notes } = useNotes();
@@ -119,6 +123,10 @@ export default function FlashcardsPage() {
   const [writeMode, setWriteMode] = useState(false);
   const [typed, setTyped] = useState('');
   const [verdict, setVerdict] = useState(undefined);
+  const [hint, setHint] = useState('');
+  const [hinting, setHinting] = useState(false);
+  const [hintFailure, setHintFailure] = useState(null);
+  const hintRequest = useRef(0);
   const [startedFrom, setStartedFrom] = useState(null);
   const [cardFilter, setCardFilter] = useState('all');
   const [deckNote, setDeckNote] = useState(null);
@@ -170,11 +178,37 @@ export default function FlashcardsPage() {
   }
 
   function begin(title, ids) {
+    hintRequest.current += 1;
     setSession({ title, ids });
     setIndex(0);
     setFlipped(false);
     setTyped('');
     setVerdict(undefined);
+    setHint('');
+    setHinting(false);
+    setHintFailure(null);
+  }
+
+  async function getHint() {
+    if (!card || hinting) return;
+    const requestId = ++hintRequest.current;
+    setHinting(true);
+    setHintFailure(null);
+    try {
+      await model.ensure();
+      const reply = await ask(model.modelId, [
+        { role: 'system', content: hintPrompt(localeMeta.label) },
+        { role: 'user', content: `Question: ${card.front}\nAnswer: ${card.back}${card.source ? `\nSource: ${card.source}` : ''}` },
+      ], { maxTokens: 160 });
+      if (requestId === hintRequest.current) {
+        if (reply.trim()) setHint(reply.trim());
+        else setHintFailure(['Namiga ni bilo mogoče pripraviti. Poskusi znova.', {}]);
+      }
+    } catch (error) {
+      if (requestId === hintRequest.current) setHintFailure(aiError(model.modelId, error));
+    } finally {
+      if (requestId === hintRequest.current) setHinting(false);
+    }
   }
 
   function study(title, list) {
@@ -199,10 +233,14 @@ export default function FlashcardsPage() {
 
   function mark(rating) {
     if (!card) return;
+    hintRequest.current += 1;
     updateCard(card.id, nextReview(card, rating, today));
     setFlipped(false);
     setTyped('');
     setVerdict(undefined);
+    setHint('');
+    setHinting(false);
+    setHintFailure(null);
     if (index + 1 >= session.ids.length) setSession(null);
     else setIndex(index + 1);
   }
@@ -319,7 +357,7 @@ export default function FlashcardsPage() {
                 <input type="checkbox" checked={writeMode} onChange={(event) => setWriteMode(event.target.checked)} />
                 {t('Piši odgovor')}
               </label>
-              <button type="button" onClick={() => setSession(null)} className="link-signal">{t('Končaj')}</button>
+              <button type="button" onClick={() => { hintRequest.current += 1; setHinting(false); setSession(null); }} className="link-signal">{t('Končaj')}</button>
             </span>
           </div>
           <ul className="rail mt-2" aria-hidden="true">
@@ -340,6 +378,20 @@ export default function FlashcardsPage() {
             />
           </div>
           <p className="sr-only" aria-live="polite">{flipped ? `${t('Odgovor')}: ${card.back}` : ''}</p>
+
+          {!flipped && (
+            <div className="mt-3">
+              {hint ? (
+                <p className="note text-body" role="status">{t('Namig')}: {hint}</p>
+              ) : (
+                <button type="button" onClick={getHint} disabled={hinting} className="link-signal text-small">
+                  {hinting ? t('Pripravljam namig …') : t('Potrebujem namig')}
+                </button>
+              )}
+              {hintFailure && <p className="note mt-2 text-small" data-tone="danger" role="alert">{t(hintFailure[0], hintFailure[1])}</p>}
+              {!hint && <p className="mt-1 text-caption text-rp-muted">{t('Namig pošlje to kartico izbranemu modelu AI.')}</p>}
+            </div>
+          )}
 
           {writeMode && flipped && (
             <p className="note mt-4 text-body" data-tone={verdict === false ? 'danger' : undefined} role="status">

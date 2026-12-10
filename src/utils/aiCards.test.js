@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_AI_CARDS, parseCards, parseQuiz } from './aiCards';
+import { hintPrompt, MAX_AI_CARDS, parseCards, parseQuiz } from './aiCards';
+
+describe('hintPrompt', () => {
+  it('asks for a short clue without giving away the answer', () => {
+    const prompt = hintPrompt('English');
+    expect(prompt).toContain('Write in English');
+    expect(prompt).toContain('without stating it');
+    expect(prompt).toContain('exactly one short clue');
+  });
+});
 
 describe('parseCards', () => {
   it('reads a JSON array wrapped in prose and code fences', () => {
