@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { confirmDialog } from '../components/Dialogs';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSubjects } from '../hooks/useFirestore';
-import { useExams, useFlashcards, useNotes } from '../hooks/useStudy';
-import QuizModal from '../components/QuizModal';
+import { useExams, useFlashcards } from '../hooks/useStudy';
 import ExamModal from '../components/ExamModal';
 import Select from '../components/Select';
 import Skeleton from '../components/Skeleton';
@@ -17,7 +16,7 @@ import { getSubjectColor } from '../utils/colors';
 import { useI18n } from '../i18n';
 import { examReadiness } from '../utils/studyStats';
 
-function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete }) {
+function ExamRow({ exam, subject, today, cards, onEdit, onDelete }) {
   const { t, tn, localeTag } = useI18n();
   const info = countdown(exam.date, today);
   const dayForms = { one: t('dan'), two: t('dneva'), few: t('dnevi'), other: t('dni') };
@@ -30,8 +29,7 @@ function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete 
         : t('Čez {count}', { count: tn(info.days, dayForms) });
   const color = subject ? getSubjectColor(subject.colorIndex) : null;
   // Readiness: the share of this subject's cards the student already knows.
-  const ready = examReadiness(exam, cards, today);
-  const hasNotes = notes.some((note) => note.subjectId === exam.subjectId);
+  const ready = examReadiness(exam, cards);
 
   return (
     <li className="ledger-row flex items-center gap-3 py-3 pr-1 sm:gap-4">
@@ -58,8 +56,7 @@ function ExamRow({ exam, subject, today, cards, notes, onQuiz, onEdit, onDelete 
                 {t('Pripravljenost {percent} %', { percent: ready })}
               </span>
             )}
-            {ready !== null && <Link to={`/flashcards?subject=${exam.subjectId}`} className="link-signal">{t('Uči se')}</Link>}
-            {hasNotes && <button type="button" onClick={() => onQuiz(exam)} className="link-signal">{t('Preizkusi se')}</button>}
+            <Link to={`/exam-readiness/${exam.id}`} className="link-signal">{t('Priprava')}</Link>
           </div>
         )}
       </div>
@@ -96,8 +93,6 @@ export default function ExamsPage() {
   const { subjects, loading: subjectsLoading, error: subjectsError } = useSubjects();
   const { exams, loading, error, addExam, updateExam, deleteExam } = useExams();
   const { cards } = useFlashcards();
-  const { notes } = useNotes();
-  const [quizExam, setQuizExam] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editExam, setEditExam] = useState(null);
   const [subjectFilter, setSubjectFilter] = useState('');
@@ -126,8 +121,6 @@ export default function ExamsPage() {
   const rowProps = {
     today,
     cards,
-    notes,
-    onQuiz: setQuizExam,
     onEdit: (exam) => { setEditExam(exam); setModalOpen(true); },
     onDelete: (exam) => {
       confirmDialog({ title: t('Izbrišem preverjanje »{title}«?', { title: exam.title }) }).then((ok) => ok && deleteExam(exam.id));
@@ -194,14 +187,6 @@ export default function ExamsPage() {
           )}
         </>
       )}
-
-      <QuizModal
-        isOpen={Boolean(quizExam)}
-        onClose={() => setQuizExam(null)}
-        title={quizExam?.title}
-        source={notes.filter((note) => note.subjectId === quizExam?.subjectId).map((note) => `${note.title}\n${note.content}`).join('\n\n')}
-        subjectId={quizExam?.subjectId}
-      />
 
       <ExamModal
         isOpen={modalOpen}

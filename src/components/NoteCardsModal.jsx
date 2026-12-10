@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Modal from './Modal';
 import Select from './Select';
 import ModelPicker, { useLocalModel } from './ModelPicker';
@@ -57,9 +58,9 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
   }
 
   async function save() {
-    const ok = await addCards(cards
-      .filter((card) => card.front.trim() && card.back.trim())
-      .map((card) => ({ ...card, subjectId, noteId })));
+    const saveable = cards.filter((card) => card.front.trim() && card.back.trim());
+    if (!saveable.length) return;
+    const ok = await addCards(saveable.map((card) => ({ ...card, subjectId, noteId })));
     if (ok) onClose();
   }
 
@@ -78,30 +79,37 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
       previous.front.trim().toLocaleLowerCase() === card.front.trim().toLocaleLowerCase(),
     ),
   ).length : 0;
+  const saveableCount = cards?.filter((card) => card.front.trim() && card.back.trim()).length || 0;
 
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={t('Kartice iz zapiska')}
-      description={t('AI predlaga kartice, ti pregledaš in odstraniš, kar ni prav.')}
+      description={t(notes.length ? 'AI predlaga kartice, ti pregledaš in odstraniš, kar ni prav.' : 'Najprej shrani ali ustvari zapisek. Nato ga lahko izbereš in iz njega narediš kartice z AI.')}
       size="lg"
       footer={(
-        <>
-          <button type="button" onClick={onManual} className="btn btn-link mr-auto">{t('Dodaj ročno')}</button>
-          {cards ? (
-            <button type="button" onClick={save} disabled={!cards.length || !subjectId} className="btn btn-primary">
-              {t('Dodaj {cards}', { cards: tn(cards.length, cardForms) })}
-            </button>
-          ) : (
-            <button type="button" onClick={generate} disabled={working || !note || !subjectId} className="btn btn-primary">
-              {working ? t('Pripravljam kartice …') : t('Naredi kartice z AI')}
-            </button>
-          )}
-        </>
+        notes.length === 0 ? (
+          <button type="button" onClick={onClose} className="btn">{t('Zapri')}</button>
+        ) : (
+          <>
+            <button type="button" onClick={onManual} className="btn btn-link mr-auto">{t('Dodaj ročno')}</button>
+            {cards ? (
+              <button type="button" onClick={save} disabled={!saveableCount || !subjectId} className="btn btn-primary">
+                {t('Dodaj {cards}', { cards: tn(saveableCount, cardForms) })}
+              </button>
+            ) : (
+              <button type="button" onClick={generate} disabled={working || !note || !subjectId} className="btn btn-primary">
+                {working ? t('Pripravljam kartice …') : t('Naredi kartice z AI')}
+              </button>
+            )}
+          </>
+        )
       )}
     >
-      <div className="grid gap-4">
+      {notes.length === 0 ? (
+        <Link to="/notes" onClick={onClose} className="btn btn-primary">{t('Odpri zapiske')}</Link>
+      ) : <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label" htmlFor="note-cards-note">{t('Zapisek')}</label>
@@ -142,7 +150,7 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
                   ['cloze', t('Manjkajoče besede')],
                   ['truefalse', t('Resnično / napačno')],
                 ].map(([kind, label]) => (
-                  <button key={kind} type="button" aria-pressed={types.includes(kind)} onClick={() => toggleType(kind)} className={`btn btn-sm ${types.includes(kind) ? 'btn-primary' : ''}`}>
+                  <button key={kind} type="button" aria-pressed={types.includes(kind)} disabled={types.includes(kind) && types.length === 1} onClick={() => toggleType(kind)} className={`btn btn-sm ${types.includes(kind) ? 'btn-primary' : ''}`}>
                     {label}
                   </button>
                 ))}
@@ -186,7 +194,7 @@ function NoteCardsForm({ onClose, notes, subjects, defaultNoteId, addCards, onMa
             </ul>
           </div>
         )}
-      </div>
+      </div>}
     </Modal>
   );
 }

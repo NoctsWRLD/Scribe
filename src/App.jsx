@@ -23,6 +23,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const SubjectsPage = lazy(() => import('./pages/SubjectsPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
 const ExamsPage = lazy(() => import('./pages/ExamsPage'));
+const ExamReadinessPage = lazy(() => import('./pages/ExamReadinessPage'));
 const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
 const SchedulePage = lazy(() => import('./pages/SchedulePage'));
 const TimetablePage = lazy(() => import('./pages/TimetablePage'));
@@ -88,6 +89,7 @@ export default function App() {
                 <Route path="/schedule" element={<Protected><SchedulePage /></Protected>} />
                 <Route path="/timetable" element={<Protected><TimetablePage /></Protected>} />
                 <Route path="/exams" element={<Protected><ExamsPage /></Protected>} />
+                <Route path="/exam-readiness/:examId" element={<Protected><ExamReadinessPage /></Protected>} />
                 <Route path="/flashcards" element={<Protected><FlashcardsPage /></Protected>} />
                 <Route path="/chat" element={<Protected><ChatPage /></Protected>} />
                 <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />

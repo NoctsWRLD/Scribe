@@ -20,5 +20,6 @@ export const PAGE_TITLES = {
 };
 
 export function getPageTitle(pathname) {
+  if (pathname.startsWith('/exam-readiness/')) return 'Priprava na preverjanje';
   return PAGE_TITLES[pathname] || 'Scribe';
 }

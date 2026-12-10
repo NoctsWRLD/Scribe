@@ -68,6 +68,7 @@ export default function ExamCountdown({ subjects }) {
           .filter(Boolean)
           .join(', ')}
       </p>
+      <Link to={`/exam-readiness/${next.id}`} className="link-signal mt-2 inline-block">{t('Priprava')}</Link>
     </section>
   );
 }

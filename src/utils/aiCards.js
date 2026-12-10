@@ -8,10 +8,6 @@ export function cardsPrompt(language, options = {}) {
   return `You write flashcards for a school student from their notes. Write in ${language}. Return ONLY a JSON array, no other text, like [{"q":"question","a":"short answer","kind":"definition","source":"exact note excerpt","difficulty":"medium"}]. Make exactly ${count} cards. Use these card kinds: ${types}. Difficulty: ${difficulty}. Cover important facts, terms, definitions and connections. One fact per card. Answers under 40 words. Add a short exact source excerpt from the notes. Avoid duplicate ideas. Write formulas in plain text (CO2, x^2, a/b), never LaTeX.`;
 }
 
-export function hintPrompt(language) {
-  return `You are helping a student recall a flashcard answer. Write in ${language}. Give exactly one short clue that points toward the answer without stating it or repeating a defining phrase from it. Do not solve the question. If the card is ambiguous, ask the student to recall the key idea.`;
-}
-
 /**
  * The first JSON array in a model's reply. Models wrap JSON in prose or code
  * fences; anything unreadable gives an empty list.

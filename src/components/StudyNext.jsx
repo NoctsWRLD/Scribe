@@ -40,13 +40,12 @@ export default function StudyNext({ tasks, exams, cards, subjects, today, plan }
       };
     }
     if (item.kind === 'exam') {
-      const subjectCards = cards.filter((card) => card.subjectId === item.exam.subjectId);
       return {
         key: `exam-${item.exam.id}`,
         title: t('Uči se za »{title}«', { title: item.exam.title }),
         meta: [when(item.exam.date), subjectName(item.exam.subjectId)],
-        to: subjectCards.length ? `/flashcards?subject=${item.exam.subjectId}` : '/exams',
-        action: subjectCards.length ? t('Uči se') : t('Odpri'),
+        to: `/exam-readiness/${item.exam.id}`,
+        action: t('Priprava'),
       };
     }
     return {
